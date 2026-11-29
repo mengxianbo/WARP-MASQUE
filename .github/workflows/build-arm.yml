@@ -21,6 +21,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: warp-masque-arm-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-arm:
     name: ${{ matrix.arch }} / ${{ matrix.target }} / ${{ matrix.format }}
