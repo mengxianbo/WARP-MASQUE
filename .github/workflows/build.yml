@@ -68,7 +68,7 @@ jobs:
           mkdir -p dist "$RUNNER_TEMP/ipk-control"
           cat > "$RUNNER_TEMP/ipk-control/control" <<'EOF'
           Package: warp-masque
-          Version: 1.2.0-1
+          Version: 1.3.0-1
           Architecture: x86_64
           Maintainer: mengxianbo
           License: GPL-3.0-only AND MIT
@@ -85,14 +85,14 @@ jobs:
           printf '2.0\n' > debian-binary
           # An IPK is an ar archive containing debian-binary, control.tar.gz and data.tar.gz.
           # Do not wrap these members in a tar.gz file and rename it to .ipk.
-          ar r "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" \
+          ar r "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" \
             debian-binary control.tar.gz data.tar.gz
-          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'debian-binary'
-          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'control.tar.gz'
-          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'data.tar.gz'
-          test "$(ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" debian-binary)" = "2.0"
-          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" control.tar.gz | tar -tzf - | grep -Fx './control'
-          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" | grep -Fx 'debian-binary'
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" | grep -Fx 'control.tar.gz'
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" | grep -Fx 'data.tar.gz'
+          test "$(ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" debian-binary)" = "2.0"
+          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" control.tar.gz | tar -tzf - | grep -Fx './control'
+          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
 
       - name: Install OpenWrt SDK build prerequisites
         run: |
@@ -140,16 +140,16 @@ jobs:
           APK="$(find bin/packages -type f -name 'warp-masque-*.apk' -print -quit)"
           test -n "$APK"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$APK" "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.apk"
-          file "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.apk"
-          test -s "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.apk"
+          file "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.apk"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.apk"
           sha256sum "$GITHUB_WORKSPACE/dist/"* > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
 
       - name: Verify both package files exist
         run: |
           set -euxo pipefail
-          test -s dist/warp-masque_1.2.0-1_x86_64.ipk
-          test -s dist/warp-masque_1.2.0-1_x86_64.apk
+          test -s dist/warp-masque_1.3.0-1_x86_64.ipk
+          test -s dist/warp-masque_1.3.0-1_x86_64.apk
           sha256sum dist/*
 
       - name: Upload both OpenWrt package formats
@@ -160,14 +160,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release with IPK and APK
-        if: github.ref == 'refs/heads/main'
+      - name: Legacy automatic Release publishing (disabled; unified v1.3.0 is gated)
+        if: false
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: WARP-MASQUE build ${{ github.run_number }}
           files: |
-            dist/warp-masque_1.2.0-1_x86_64.ipk
-            dist/warp-masque_1.2.0-1_x86_64.apk
+            dist/warp-masque_1.3.0-1_x86_64.ipk
+            dist/warp-masque_1.3.0-1_x86_64.apk
             dist/SHA256SUMS.txt
           generate_release_notes: true
