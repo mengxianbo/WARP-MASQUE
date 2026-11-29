@@ -151,7 +151,7 @@ jobs:
             ar t "$PACKAGE" | grep -Fx 'control.tar.gz'
             ar t "$PACKAGE" | grep -Fx 'data.tar.gz'
             test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
-            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
+            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -Fx 'control'
             ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
             ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
           else
@@ -159,72 +159,6 @@ jobs:
             tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tzf "$PACKAGE" | grep -Fx 'data.tar.gz'
             tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^arch = '
-          fi
-      - name: Upload verified ARM package
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 30
-
-  # Publication is deliberately disabled here. The legacy job reused build-31
-  # and overwrote v1.2.0; unified v1.3.0 must be assembled only after every
-  # firmware has its own native build and validation evidence.
-  publish-unified-release:
-    if: ${{ false }}
-    name: DISABLED - await seven-firmware validation and v1.3.0 release gate
-    needs: build-arm
-    runs-on: ubuntu-24.04
-    steps:
-      - run: echo 'Release blocked: no v1.3.0 assets are published by this workflow.'
-
-            ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
-            ar p "$PACKAGE" control.tar.gz | tar -xOzf - ./control | grep -E '^Architecture: (x86_64|aarch64|arm_cortex-a7|arm_cortex-a9|arm_cortex-a15|arm_cortex-a5|arm_cortex-a8|arm_cortex-a17|arm_cortex-a53|arm_cortex-a72|arm_cortex-a73|arm_cortex-a75|arm_cortex-a76|arm_cortex-a77|arm_cortex-a78|arm_cortex-a55|arm_cortex-a57|arm_cortex-a35|arm_cortex-a34|arm_cortex-a32|arm_cortex-a31|arm_cortex-a15_neon-vfpv4|arm_cortex-a7_neon-vfpv4|arm_cortex-a9_neon-vfpv3|arm_cortex-a8_neon-vfpv3|arm_cortex-a5_vfpv4|arm_cortex-a9_vfpv4|arm_cortex-a15_neon-vfpv4|arm_cortex-a7_neon-vfpv4)
-      - name: Upload verified ARM package
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 30
-
-  # Publication is deliberately disabled here. The legacy job reused build-31
-  # and overwrote v1.2.0; unified v1.3.0 must be assembled only after every
-  # firmware has its own native build and validation evidence.
-  publish-unified-release:
-    if: ${{ false }}
-    name: DISABLED - await seven-firmware validation and v1.3.0 release gate
-    needs: build-arm
-    runs-on: ubuntu-24.04
-    steps:
-      - run: echo 'Release blocked: no v1.3.0 assets are published by this workflow.'
-
-          else
-            # APK v3 is a gzip-compressed tar archive with package metadata.
-            tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
-            tar -tzf "$PACKAGE" | grep -Fx 'data.tar.gz'
-            tar -xOzf "$PACKAGE" .PKGINFO | grep -E '^arch = (x86_64|aarch64|armv7)
-      - name: Upload verified ARM package
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 30
-
-  # Publication is deliberately disabled here. The legacy job reused build-31
-  # and overwrote v1.2.0; unified v1.3.0 must be assembled only after every
-  # firmware has its own native build and validation evidence.
-  publish-unified-release:
-    if: ${{ false }}
-    name: DISABLED - await seven-firmware validation and v1.3.0 release gate
-    needs: build-arm
-    runs-on: ubuntu-24.04
-    steps:
-      - run: echo 'Release blocked: no v1.3.0 assets are published by this workflow.'
-
-            file "$PACKAGE"
           fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
