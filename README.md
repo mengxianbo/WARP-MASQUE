@@ -32,11 +32,13 @@
 | PassWall 外层连接绕行 | 尚未完成验证 |
 | TUN / 默认路由接管 | 不使用 |
 
-**兼容性提示：** 当前构建同时提供 x86_64 的 IPK 和 APK v3：OpenWrt 24.10 及更早的 opkg 固件使用 IPK；OpenWrt 25.12.x 的 apk-tools 3.x 固件使用 APK。两种包均为 x86_64，ARM/ARM64、MIPS 等其他架构不要安装。IPK 与 APK 是不同格式，不能互相改名或混装。
+**兼容性提示：** 多架构统一正式版提供 x86_64、ARM64、ARMv7 32 位软件包。OpenWrt 24.10.8 使用 IPK/opkg；OpenWrt 25.12.6 使用 APK v3/apk-tools。必须严格匹配 target/subtarget、CPU 架构和包管理器；IPK 与 APK 不能互相改名或混装。ARMv5/ARMv6 不在支持范围。
+
+**ARM 扩展：** ARM64 与 ARMv7 的 20 个 SDK 构建任务已全部成功。统一正式版将原有 x86_64 包与 ARM64/ARMv7 的 IPK、APK v3 一并提供。该结果证明对应 SDK 构建和包文件检查通过，不代表所有实体路由器已完成安装、升级、卸载及代理实测。完整目标表、安装和卸载命令见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md) 与 [INSTALL.md](INSTALL.md)。
 
 ## 七固件兼容改造进度
 
-七固件目标范围、SDK 来源、SHA256 和逐项验收门槛见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。当前仅完成目标矩阵和只读预检脚本，**尚未完成七套独立 SDK 构建，也没有宣称七固件已兼容**。
+七固件目标范围、SDK 来源、SHA256 和逐项验收门槛见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。七固件 x86_64 兼容性属于另一项工作，与本次 ARM64/ARMv7 构建矩阵分开验收；详见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。
 
 路由器可先执行只读预检（不会安装软件或修改系统）：
 
@@ -49,7 +51,7 @@ sh /tmp/warp-masque-compat-preflight.sh
 
 ## 三、下载
 
-- GitHub Releases：<https://github.com/mengxianbo/WARP-MASQUE/releases>
+- GitHub Releases：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
 - OpenWrt 24.10 及更早（opkg）IPK：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.ipk>
 - OpenWrt 25.12.x（apk-tools 3.x）APK v3：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.apk>
 - 详细安装命令：见仓库根目录 [INSTALL.md](INSTALL.md)。
