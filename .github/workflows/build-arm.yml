@@ -1,0 +1,140 @@
+name: Build WARP-MASQUE ARM packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'openwrt/**'
+      - 'luci/**'
+      - '.github/workflows/build-arm.yml'
+  push:
+    branches: [feat/arm64-arm32-packages]
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm:
+    name: ${{ matrix.arch }} / ${{ matrix.target }} / ${{ matrix.format }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ARM64 targets
+          - { arch: arm64, target: armsr/armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: bcm27xx/bcm2712, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: rockchip/armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: mediatek/filogic, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: mediatek/mt7622, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: armsr/armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: bcm27xx/bcm2712, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: rockchip/armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: mediatek/filogic, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: mediatek/mt7622, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          # ARMv7 targets only; ARMv5/ARMv6 are not included.
+          - { arch: arm32, target: armsr/armv7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: bcm27xx/bcm2710, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: sunxi/cortexa7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: mediatek/mt7629, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: ipq40xx/generic, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: armsr/armv7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: bcm27xx/bcm2710, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: sunxi/cortexa7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: mediatek/mt7629, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: ipq40xx/generic, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.3'
+          cache: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd build-essential libncurses-dev gawk gettext unzip file python3 rsync
+      - name: Build usque for selected ARM ABI
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          CGO_ENABLED: '0'
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git upstream
+          cd upstream
+          go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
+          file "$GITHUB_WORKSPACE/usque"
+          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+      - name: Download and verify official OpenWrt SDK
+        env:
+          SDK_VERSION: ${{ matrix.sdk_version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euxo pipefail
+          BASE="https://downloads.openwrt.org/releases/${SDK_VERSION}/targets/${TARGET}"
+          curl -fsSL "$BASE/" -o "$RUNNER_TEMP/sdk-index.html"
+          SDK_FILE="$(grep -oE 'openwrt-sdk-[^\"<> ]+Linux-x86_64\.tar\.zst' "$RUNNER_TEMP/sdk-index.html" | head -n 1)"
+          test -n "$SDK_FILE"
+          curl -fsSL "$BASE/sha256sums" -o "$RUNNER_TEMP/sha256sums"
+          SDK_SHA="$(awk -v f="$SDK_FILE" '$2 == f {print $1}' "$RUNNER_TEMP/sha256sums")"
+          test "${#SDK_SHA}" -eq 64
+          curl -fL "$BASE/$SDK_FILE" -o "$RUNNER_TEMP/$SDK_FILE"
+          echo "$SDK_SHA  $RUNNER_TEMP/$SDK_FILE" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/openwrt-sdk"
+          tar --zstd -xf "$RUNNER_TEMP/$SDK_FILE" -C "$RUNNER_TEMP/openwrt-sdk" --strip-components=1
+          echo "OPENWRT_SDK=$RUNNER_TEMP/openwrt-sdk" >> "$GITHUB_ENV"
+      - name: Prepare package sources
+        run: |
+          set -euxo pipefail
+          PKG="$OPENWRT_SDK/package/warp-masque"
+          mkdir -p "$PKG/files/usr/bin" "$PKG/files/etc/config" "$PKG/files/etc/init.d"
+          mkdir -p "$PKG/files/usr/libexec" "$PKG/files/usr/lib/lua/luci/controller"
+          mkdir -p "$PKG/files/usr/lib/lua/luci/model/cbi" "$PKG/files/usr/share/licenses/warp-masque"
+          install -m 0755 usque "$PKG/files/usr/bin/usque"
+          install -m 0644 openwrt/files/warp-masque.config "$PKG/files/etc/config/warp-masque"
+          install -m 0755 openwrt/files/warp-masque.init "$PKG/files/etc/init.d/warp-masque"
+          install -m 0755 openwrt/files/warp-masquectl "$PKG/files/usr/libexec/warp-masque"
+          install -m 0644 luci/controller/warp-masque.lua "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
+          install -m 0644 luci/model/cbi/warp-masque.lua "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
+          install -m 0644 LICENSE "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
+          install -m 0644 THIRD_PARTY_NOTICES.md "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
+          cp openwrt/apk/Makefile "$PKG/Makefile"
+      - name: Build native package with matching SDK
+        working-directory: ${{ env.OPENWRT_SDK }}
+        run: |
+          set -euxo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -p luci luci-base
+          make defconfig
+          make package/warp-masque/compile V=s
+          PKG_FILE="$(find bin/packages -type f -name 'warp-masque_*.${{ matrix.ext }}' -print -quit)"
+          test -n "$PKG_FILE"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum *.${{ matrix.ext }} > SHA256SUMS.txt
+      - name: Verify package and checksum
+        run: |
+          set -euxo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          if [ '${{ matrix.ext }}' = ipk ]; then
+            ar t "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.ipk" | grep -E 'control|data'
+          else
+            file "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.apk"
+          fi
+      - name: Upload verified ARM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target }}-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
