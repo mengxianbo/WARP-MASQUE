@@ -149,7 +149,7 @@ jobs:
             test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
             ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
             ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
-            ar p "$PACKAGE" control.tar.gz | tar -xOzf - ./control | grep -q '^Architecture: '
+            ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
           else
             # APK v3 is a gzip-compressed tar archive with .PKGINFO and data.tar.gz.
             tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
