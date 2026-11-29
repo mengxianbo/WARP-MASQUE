@@ -1,0 +1,169 @@
+name: Seven-firmware native package build gate
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'openwrt/**'
+      - 'luci/**'
+      - '.github/workflows/build-seven-firmware.yml'
+  push:
+    branches: [release/unified-v1.3.0]
+    paths:
+      - 'openwrt/**'
+      - 'luci/**'
+      - '.github/workflows/build-seven-firmware.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seven-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-x86_64:
+    name: ${{ matrix.firmware }} / x86_64 native build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+          - firmware: OpenWrt 24.10
+            repo: openwrt/openwrt
+            branch: openwrt-24.10
+          - firmware: OpenWrt 25.12
+            repo: openwrt/openwrt
+            branch: openwrt-25.12
+          - firmware: ImmortalWrt
+            repo: immortalwrt/immortalwrt
+            branch: openwrt-25.12
+          - firmware: LEDE
+            repo: coolsnowwolf/lede
+            branch: master
+          - firmware: iStoreOS
+            repo: istoreos/istoreos
+            branch: istoreos-25.12
+          - firmware: KWRT
+            repo: kiddin9/Kwrt
+            branch: '25.12'
+          - firmware: X-WRT
+            repo: x-wrt/x-wrt
+            branch: master
+
+    steps:
+      - name: Checkout WARP-MASQUE package sources
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-distutils python3-setuptools rsync unzip zlib1g-dev file wget curl libelf-dev zstd
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.3'
+          cache: false
+
+      - name: Clone native firmware source
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch "${{ matrix.branch }}" "https://github.com/${{ matrix.repo }}.git" buildroot
+          git -C buildroot rev-parse HEAD | tee firmware-source-commit.txt
+
+      - name: Build static usque x86_64 binary
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git usque-src
+          cd usque-src
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
+          file "$GITHUB_WORKSPACE/usque"
+          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
+
+      - name: Prepare native package in firmware buildroot
+        run: |
+          set -euxo pipefail
+          cd buildroot
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          PKG="$PWD/package/warp-masque"
+          mkdir -p "$PKG/files/usr/bin" "$PKG/files/etc/config" "$PKG/files/etc/init.d"
+          mkdir -p "$PKG/files/usr/libexec" "$PKG/files/usr/lib/lua/luci/controller"
+          mkdir -p "$PKG/files/usr/lib/lua/luci/model/cbi" "$PKG/files/usr/share/licenses/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/usque" "$PKG/files/usr/bin/usque"
+          install -m 0644 "$GITHUB_WORKSPACE/openwrt/files/warp-masque.config" "$PKG/files/etc/config/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/openwrt/files/warp-masque.init" "$PKG/files/etc/init.d/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/openwrt/files/warp-masquectl" "$PKG/files/usr/libexec/warp-masque"
+          install -m 0644 "$GITHUB_WORKSPACE/luci/controller/warp-masque.lua" "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
+          install -m 0644 "$GITHUB_WORKSPACE/luci/model/cbi/warp-masque.lua" "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
+          install -m 0644 "$GITHUB_WORKSPACE/LICENSE" "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
+          install -m 0644 "$GITHUB_WORKSPACE/THIRD_PARTY_NOTICES.md" "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
+          cp "$GITHUB_WORKSPACE/openwrt/apk/Makefile" "$PKG/Makefile"
+          cat > .config <<'EOF'
+          CONFIG_TARGET_x86=y
+          CONFIG_TARGET_x86_64=y
+          CONFIG_TARGET_x86_64_DEVICE_generic=y
+          CONFIG_PACKAGE_warp-masque=m
+          EOF
+          make defconfig
+          grep -q '^CONFIG_TARGET_x86_64=y' .config
+          grep -q '^CONFIG_PACKAGE_warp-masque=m' .config
+
+      - name: Compile package with the firmware's own toolchain and package manager
+        working-directory: buildroot
+        run: |
+          set -euxo pipefail
+          make -j2 package/warp-masque/compile V=s
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          if grep -q '^CONFIG_USE_APK=y' .config; then
+            EXT=apk
+          else
+            EXT=ipk
+          fi
+          PACKAGE="$(find bin/packages -type f -name "warp-masque_*.$EXT" -print -quit)"
+          test -n "$PACKAGE"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-x86_64-${{ matrix.firmware }}.$EXT"
+          {
+            echo "Firmware: ${{ matrix.firmware }}"
+            echo "Source: ${{ matrix.repo }}"
+            echo "Branch: ${{ matrix.branch }}"
+            echo "Source commit: $(git rev-parse HEAD)"
+            echo "Target: x86/64"
+            echo "Package manager: $EXT"
+            echo "Package file: $(basename "$PACKAGE")"
+          } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
+
+      - name: Verify native package format and payload
+        run: |
+          set -euxo pipefail
+          cd dist
+          PACKAGE="$(find . -maxdepth 1 -type f -name 'warp-masque-x86_64-*' -print -quit)"
+          test -n "$PACKAGE"
+          if [[ "$PACKAGE" == *.ipk ]]; then
+            ar t "$PACKAGE" | grep -Fx debian-binary
+            ar t "$PACKAGE" | grep -Fx control.tar.gz
+            ar t "$PACKAGE" | grep -Fx data.tar.gz
+            test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
+            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -Fx control
+            ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
+            ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
+          else
+            tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
+            tar -tzf "$PACKAGE" | grep -Fx data.tar.gz
+            tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^pkgname = warp-masque$'
+            tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+          fi
+          sha256sum "$PACKAGE" > SHA256SUMS.txt
+          cat BUILD-METADATA.txt
+
+      - name: Upload firmware-specific package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.firmware }}-x86_64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
