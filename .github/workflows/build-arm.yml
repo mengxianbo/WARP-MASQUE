@@ -70,7 +70,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y zstd build-essential libncurses-dev gawk gettext unzip file python3 rsync
-      - name: Build usque for selected ARM ABI
+      - name: Build usque for selected target architecture
         env:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
@@ -82,7 +82,11 @@ jobs:
           cd upstream
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+          if [ '${{ matrix.arch }}' = x86_64 ]; then
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
+          else
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+          fi
       - name: Download and verify official OpenWrt SDK
         env:
           SDK_VERSION: ${{ matrix.sdk_version }}
