@@ -34,6 +34,19 @@
 
 **兼容性提示：** 当前构建同时提供 x86_64 的 IPK 和 APK v3：OpenWrt 24.10 及更早的 opkg 固件使用 IPK；OpenWrt 25.12.x 的 apk-tools 3.x 固件使用 APK。两种包均为 x86_64，ARM/ARM64、MIPS 等其他架构不要安装。IPK 与 APK 是不同格式，不能互相改名或混装。
 
+## 七固件兼容改造进度
+
+七固件目标范围、SDK 来源、SHA256 和逐项验收门槛见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。当前仅完成目标矩阵和只读预检脚本，**尚未完成七套独立 SDK 构建，也没有宣称七固件已兼容**。
+
+路由器可先执行只读预检（不会安装软件或修改系统）：
+
+```sh
+wget -O /tmp/warp-masque-compat-preflight.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/compat/7-firmware-x86_64/scripts/compat-preflight.sh
+sh /tmp/warp-masque-compat-preflight.sh
+```
+
+预检通过只代表识别到 x86_64 和包管理器，不代表软件包兼容。请勿将当前 Release 的 IPK/APK 直接用于尚未验证的衍生固件。
+
 ## 三、下载
 
 - GitHub Releases：<https://github.com/mengxianbo/WARP-MASQUE/releases>

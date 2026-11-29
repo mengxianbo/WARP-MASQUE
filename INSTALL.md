@@ -30,6 +30,19 @@ uname -m
 
 > OpenWrt 25.12 使用 apk 包管理器和新版 APK v3 包格式。这里的 APK 是 OpenWrt 系统软件包，不是 Android 应用 APK。不要把 IPK 改名为 APK，也不要把旧版 APK v2 当作 25.12 的 APK v3 使用。
 
+## 1.1 七固件兼容预检（只读）
+
+当前七固件验证矩阵见仓库根目录 `FIRMWARE-COMPATIBILITY.md`。在七套独立 SDK 构建和目标设备验证全部完成前，不要把现有 OpenWrt IPK/APK 安装到其他衍生固件。
+
+可在路由器上运行只读预检：
+
+```sh
+wget -O /tmp/warp-masque-compat-preflight.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/compat/7-firmware-x86_64/scripts/compat-preflight.sh
+sh /tmp/warp-masque-compat-preflight.sh
+```
+
+该脚本只检查 `uname -m`、`/etc/openwrt_release` 和 `apk/opkg`，不会安装、卸载或修改任何配置。通过预检不等于兼容认证通过。
+
 ## 2. 下载地址
 
 最新 Release 页面：
