@@ -82,12 +82,16 @@ jobs:
           tar --numeric-owner --owner=0 --group=0 -czf "$RUNNER_TEMP/data.tar.gz" .
           cd "$RUNNER_TEMP"
           printf '2.0\n' > debian-binary
-          tar --format=gnu --numeric-owner --owner=0 --group=0 \
-            -czf "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" \
-            ./debian-binary ./data.tar.gz ./control.tar.gz
-          gzip -t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk"
-          tar -tzf "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk"
-          test "$(tar -xOzf "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" ./debian-binary)" = "2.0"
+          # An IPK is an ar archive containing debian-binary, control.tar.gz and data.tar.gz.
+          # Do not wrap these members in a tar.gz file and rename it to .ipk.
+          ar r "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" \
+            debian-binary control.tar.gz data.tar.gz
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'debian-binary'
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'control.tar.gz'
+          ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" | grep -Fx 'data.tar.gz'
+          test "$(ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" debian-binary)" = "2.0"
+          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" control.tar.gz | tar -tzf - | grep -Fx './control'
+          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.2.0-1_x86_64.ipk" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
 
       - name: Install OpenWrt SDK build prerequisites
         run: |
