@@ -12,7 +12,6 @@ on:
       - 'luci/**'
       - 'LICENSE'
       - 'THIRD_PARTY_NOTICES.md'
-      - '.github/workflows/build.yml'
   push:
     branches: [main]
     paths:
