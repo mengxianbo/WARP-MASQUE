@@ -9,7 +9,7 @@ on:
       - 'luci/**'
       - '.github/workflows/build-arm.yml'
   push:
-    branches: [feat/arm64-arm32-packages, main]
+    branches: [main]
     paths:
       - 'openwrt/**'
       - 'luci/**'
