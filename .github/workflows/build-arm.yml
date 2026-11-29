@@ -80,7 +80,7 @@ jobs:
           SDK_FILE="$(grep -oE 'openwrt-sdk-[^\"<> ]+Linux-x86_64\.tar\.zst' "$RUNNER_TEMP/sdk-index.html" | head -n 1)"
           test -n "$SDK_FILE"
           curl -fsSL "$BASE/sha256sums" -o "$RUNNER_TEMP/sha256sums"
-          SDK_SHA="$(awk -v f="$SDK_FILE" '$2 == f {print $1}' "$RUNNER_TEMP/sha256sums")"
+          SDK_SHA="$(grep -F "$SDK_FILE" "$RUNNER_TEMP/sha256sums" | head -n 1 | awk '{print $1}')"
           test "${#SDK_SHA}" -eq 64
           curl -fL "$BASE/$SDK_FILE" -o "$RUNNER_TEMP/$SDK_FILE"
           echo "$SDK_SHA  $RUNNER_TEMP/$SDK_FILE" | sha256sum -c -
