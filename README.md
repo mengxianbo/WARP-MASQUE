@@ -34,6 +34,8 @@
 
 **兼容性提示：** 当前构建同时提供 x86_64 的 IPK 和 APK v3：OpenWrt 24.10 及更早的 opkg 固件使用 IPK；OpenWrt 25.12.x 的 apk-tools 3.x 固件使用 APK。两种包均为 x86_64，ARM/ARM64、MIPS 等其他架构不要安装。IPK 与 APK 是不同格式，不能互相改名或混装。
 
+**ARM 扩展构建：** 已新增 ARM64 与 ARMv7 32 位的独立 SDK 构建矩阵，覆盖对应 target 的 IPK（24.10.8）和 APK v3（25.12.6）。当前仍处于构建与校验阶段，尚未进入正式 Release；设备级兼容性也不会仅凭编译成功宣称通过。目标列表和安装命令见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md)。
+
 ## 七固件兼容改造进度
 
 七固件目标范围、SDK 来源、SHA256 和逐项验收门槛见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。当前仅完成目标矩阵和只读预检脚本，**尚未完成七套独立 SDK 构建，也没有宣称七固件已兼容**。
