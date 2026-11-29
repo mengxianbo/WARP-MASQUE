@@ -131,7 +131,7 @@ jobs:
         run: |
           set -euxo pipefail
           cd dist
-          sha256sum -c SHA256SUMS.txt
+          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
           test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           if [ '${{ matrix.ext }}' = ipk ]; then
             tar -tzf "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.ipk" | grep -E 'control|data'
