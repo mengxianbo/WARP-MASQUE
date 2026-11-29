@@ -23,27 +23,27 @@ jobs:
       matrix:
         include:
           # ARM64 targets
-          - { arch: arm64, target: armsr/armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: bcm27xx/bcm2712, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: rockchip/armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: mediatek/filogic, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: mediatek/mt7622, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: armsr/armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: bcm27xx/bcm2712, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: rockchip/armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: mediatek/filogic, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: mediatek/mt7622, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: bcm27xx/bcm2712, target_slug: bcm27xx-bcm2712, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: rockchip/armv8, target_slug: rockchip-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: mediatek/filogic, target_slug: mediatek-filogic, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: mediatek/mt7622, target_slug: mediatek-mt7622, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: bcm27xx/bcm2712, target_slug: bcm27xx-bcm2712, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: rockchip/armv8, target_slug: rockchip-armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: mediatek/filogic, target_slug: mediatek-filogic, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: mediatek/mt7622, target_slug: mediatek-mt7622, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
           # ARMv7 targets only; ARMv5/ARMv6 are not included.
-          - { arch: arm32, target: armsr/armv7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: bcm27xx/bcm2710, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: sunxi/cortexa7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: mediatek/mt7629, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: ipq40xx/generic, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: armsr/armv7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: bcm27xx/bcm2710, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: sunxi/cortexa7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: mediatek/mt7629, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: ipq40xx/generic, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: bcm27xx/bcm2710, target_slug: bcm27xx-bcm2710, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: sunxi/cortexa7, target_slug: sunxi-cortexa7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: mediatek/mt7629, target_slug: mediatek-mt7629, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: ipq40xx/generic, target_slug: ipq40xx-generic, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: arm32, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: bcm27xx/bcm2710, target_slug: bcm27xx-bcm2710, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: sunxi/cortexa7, target_slug: sunxi-cortexa7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: mediatek/mt7629, target_slug: mediatek-mt7629, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm32, target: ipq40xx/generic, target_slug: ipq40xx-generic, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,9 +114,9 @@ jobs:
           PKG_FILE="$(find bin/packages -type f -name 'warp-masque_*.${{ matrix.ext }}' -print -quit)"
           test -n "$PKG_FILE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
-          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
-          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
           cd "$GITHUB_WORKSPACE/dist"
           sha256sum *.${{ matrix.ext }} > SHA256SUMS.txt
@@ -125,7 +125,7 @@ jobs:
           set -euxo pipefail
           cd dist
           sha256sum -c SHA256SUMS.txt
-          test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.${{ matrix.ext }}"
+          test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           if [ '${{ matrix.ext }}' = ipk ]; then
             ar t "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.ipk" | grep -E 'control|data'
           else
@@ -134,7 +134,7 @@ jobs:
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
         with:
-          name: warp-masque-${{ matrix.arch }}-${{ matrix.target }}-${{ matrix.format }}
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
