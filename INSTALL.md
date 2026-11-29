@@ -1,146 +1,144 @@
-# WARP-MASQUE OpenWrt 安装命令
+# WARP-MASQUE 1.2.0 多架构安装、升级与卸载说明
 
-本文档对应仓库：<https://github.com/mengxianbo/WARP-MASQUE>
+仓库：<https://github.com/mengxianbo/WARP-MASQUE>
+正式版：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
 
-软件包版本：**1.2.0-1**
+## 1. 安装前识别设备（必须先执行）
 
-本次仅新增 OpenWrt APK 格式安装包，不改变原有 WARP MASQUE 功能、服务逻辑、端口、LuCI 页面、注册流程或 PassWall 行为。原 IPK 包继续保留。
-
-## 1. 先确认系统版本、架构和包管理器
-
-SSH 登录路由器执行：
+SSH 登录 OpenWrt：
 
 ```sh
 ubus call system board
 cat /etc/openwrt_release
-opkg print-architecture 2>/dev/null || true
+uname -m
 command -v apk || true
 command -v opkg || true
-uname -m
+opkg print-architecture 2>/dev/null || true
 ```
 
-按包管理器选择安装包，**不要只看文件后缀或强行跨版本安装**：
+必须同时确认：
+1. 设备的 target/subtarget 与下载文件名中的 target 完全一致。
+2. 处理器架构匹配：x86_64、ARM64 或 ARMv7。
+3. 包管理器匹配：OpenWrt 24.10.8 使用 IPK/opkg；OpenWrt 25.12.6 使用 APK v3/apk。
+4. 不得跨 target、跨架构或跨包管理器安装。
 
-| 固件 | 包管理器 | 应下载 |
+**注意：APK 是 OpenWrt 系统软件包，不是 Android 手机 APK。**
+
+## 2. 正式版下载文件选择
+
+### x86_64
+
+| 固件包管理器 | 文件 |
+|---|---|
+| OpenWrt 24.10.8 / opkg | `warp-masque_1.2.0-1_x86_64.ipk` |
+| OpenWrt 25.12.6 / apk | `warp-masque_1.2.0-1_x86_64.apk` |
+
+### ARM64
+
+| OpenWrt target/subtarget | 24.10.8 IPK 文件 | 25.12.6 APK 文件 |
 |---|---|---|
-| OpenWrt 24.10 及更早的 opkg 固件 | `opkg` | `warp-masque_1.2.0-1_x86_64.ipk` |
-| OpenWrt 25.12.x（apk-tools 3.x） | `apk` | `warp-masque_1.2.0-1_x86_64.apk` |
+| armsr/armv8 | `warp-masque-arm64-armsr-armv8.ipk` | `warp-masque-arm64-armsr-armv8.apk` |
+| bcm27xx/bcm2712 | `warp-masque-arm64-bcm27xx-bcm2712.ipk` | `warp-masque-arm64-bcm27xx-bcm2712.apk` |
+| rockchip/armv8 | `warp-masque-arm64-rockchip-armv8.ipk` | `warp-masque-arm64-rockchip-armv8.apk` |
+| mediatek/filogic | `warp-masque-arm64-mediatek-filogic.ipk` | `warp-masque-arm64-mediatek-filogic.apk` |
+| mediatek/mt7622 | `warp-masque-arm64-mediatek-mt7622.ipk` | `warp-masque-arm64-mediatek-mt7622.apk` |
 
-当前这两份独立包均为 **x86_64** 构建。ARM、ARM64、MIPS 等其他架构不能安装这两个包。
+### ARMv7 32 位
 
-> OpenWrt 25.12 使用 apk 包管理器和新版 APK v3 包格式。这里的 APK 是 OpenWrt 系统软件包，不是 Android 应用 APK。不要把 IPK 改名为 APK，也不要把旧版 APK v2 当作 25.12 的 APK v3 使用。
+| OpenWrt target/subtarget | 24.10.8 IPK 文件 | 25.12.6 APK 文件 |
+|---|---|---|
+| armsr/armv7 | `warp-masque-arm32-armsr-armv7.ipk` | `warp-masque-arm32-armsr-armv7.apk` |
+| bcm27xx/bcm2710 | `warp-masque-arm32-bcm27xx-bcm2710.ipk` | `warp-masque-arm32-bcm27xx-bcm2710.apk` |
+| sunxi/cortexa7 | `warp-masque-arm32-sunxi-cortexa7.ipk` | `warp-masque-arm32-sunxi-cortexa7.apk` |
+| mediatek/mt7629 | `warp-masque-arm32-mediatek-mt7629.ipk` | `warp-masque-arm32-mediatek-mt7629.apk` |
+| ipq40xx/generic | `warp-masque-arm32-ipq40xx-generic.ipk` | `warp-masque-arm32-ipq40xx-generic.apk` |
 
-## 1.1 七固件兼容预检（只读）
+ARMv5、ARMv6 不在本次支持范围。目标表是本轮 SDK 构建目标，不代表所有相同 CPU 名称的第三方固件都兼容。
 
-当前七固件验证矩阵见仓库根目录 `FIRMWARE-COMPATIBILITY.md`。在七套独立 SDK 构建和目标设备验证全部完成前，不要把现有 OpenWrt IPK/APK 安装到其他衍生固件。
+## 3. 下载与校验
 
-可在路由器上运行只读预检：
+在 GitHub Release 页面下载**与你的 target 和包管理器完全匹配**的软件包，以及 `SHA256SUMS.txt`：
 
-```sh
-wget -O /tmp/warp-masque-compat-preflight.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/compat/7-firmware-x86_64/scripts/compat-preflight.sh
-sh /tmp/warp-masque-compat-preflight.sh
-```
+<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
 
-该脚本只检查 `uname -m`、`/etc/openwrt_release` 和 `apk/opkg`，不会安装、卸载或修改任何配置。通过预检不等于兼容认证通过。
-
-## 2. 下载地址
-
-最新 Release 页面：
-
-<https://github.com/mengxianbo/WARP-MASQUE/releases/latest>
-
-Actions 构建记录：
-
-<https://github.com/mengxianbo/WARP-MASQUE/actions>
-
-Release 直链（构建成功并发布对应资产后可用）：
-
-- IPK：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.ipk>
-- APK：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.apk>
-
-## 3. OpenWrt 25.12.x：安装 APK
-
-先检查系统：
-
-```sh
-command -v apk
-apk --version
-```
-
-### 方法 A：路由器 SSH 直接下载并安装
+将软件包和校验文件上传到路由器的 `/tmp` 目录。然后：
 
 ```sh
 cd /tmp
-wget -O warp-masque_1.2.0-1_x86_64.apk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.apk
-
-# 更新系统软件源索引
-apk update
-
-# 安装本地 APK；该包由项目 Actions 构建，未使用你的路由器本机信任密钥签名
-apk add --allow-untrusted ./warp-masque_1.2.0-1_x86_64.apk
+sha256sum -c SHA256SUMS.txt
 ```
 
-如果固件已配置的软件源无法提供依赖，请先确认固件版本和软件源完全匹配，再按提示补齐依赖。不要混用其他 OpenWrt 版本的软件源。
-
-### 方法 B：电脑下载后上传
-
-1. 打开 <https://github.com/mengxianbo/WARP-MASQUE/releases/latest>。
-2. 下载 `warp-masque_1.2.0-1_x86_64.apk`。
-3. 用 SCP 或 WinSCP 上传到路由器 `/tmp/`。
-4. SSH 执行：
+校验文件包含统一 Release 中所有 IPK/APK 文件。如果只下载了单个软件包，sha256sum 可能提示其他文件缺失；此时可仅校验对应条目：
 
 ```sh
-apk update
-apk add --allow-untrusted /tmp/warp-masque_1.2.0-1_x86_64.apk
+grep '你的完整软件包文件名' SHA256SUMS.txt | sha256sum -c -
 ```
 
-如果 apk 对本地路径解析有要求，使用带 `./` 的相对路径：
+必须显示 `OK) 才继续安装。
+
+## 4. 安装命令
+
+### A. OpenWrt 24.10.8：IPK / opkg
+
+先更新软件源并确保 LuCI 基础依赖可用：
 
 ```sh
-cd /tmp
-apk add --allow-untrusted ./warp-masque_1.2.0-1_x86_64.apk
-```
-
-## 4. OpenWrt 24.10 及更早版本：安装 IPK
-
-仅在系统确实使用 `opkg` 时执行：
-
-```sh
-cd /tmp
-wget -O warp-masque_1.2.0-1_x86_64.ipk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.ipk
-
 opkg update
 opkg install ca-bundle
 opkg install luci-base
+```
+
+安装本地包（将文件名替换为第 2 节中与你的设备完全匹配的 IPK）：
+
+```sh
+cd /tmp
+opkg install ./warp-masque-arm64-armsr-armv8.ipk
+```
+
+上面只是 ARM64 armsr 示例。其他设备必须替换为自己的文件名。x86_64 设备使用：
+
+```sh
 opkg install ./warp-masque_1.2.0-1_x86_64.ipk
 ```
 
-电脑下载上传方式：
+### B. OpenWrt 25.12.6：APK v3 / apk
+
+先更新软件源：
 
 ```sh
-opkg update
-opkg install ca-bundle
-opkg install luci-base
-opkg install /tmp/warp-masque_1.2.0-1_x86_64.ipk
+apk update
 ```
+
+安装本地包（示例为 ARM64 armsr）：
+
+```sh
+cd /tmp
+apk add --allow-untrusted ./warp-masque-arm64-armsr-armv8.apk
+```
+
+x86_64 设备使用：
+
+```sh
+apk add --allow-untrusted ./warp-masque_1.2.0-1_x86_64.apk
+```
+
+其余 ARM target 按第 2 节替换为对应 APK 文件名。不要把 IPK 改名为 APK，也不要把 APK 改名为 IPK。
 
 ## 5. 安装后检查
 
-APK 固件：
-
-```sh
-apk info | grep -i warp-masque
-```
-
-IPK 固件：
+opkg 系统：
 
 ```sh
 opkg list-installed | grep -i warp-masque
 ```
 
-两种系统均可检查项目文件：
+apk 系统：
+
+```sh
+apk info | grep -i warp-masque
+```
+
+检查文件：
 
 ```sh
 ls -l /usr/bin/usque
@@ -149,30 +147,28 @@ ls -l /etc/init.d/warp-masque
 ls -l /etc/config/warp-masque
 ```
 
-如果 LuCI 菜单没有显示，重新登录 LuCI 并检查：
+LuCI 页面入口：**服务 → WARP MASQUE**。若菜单未显示，重新登录 LuCI，必要时执行：
 
 ```sh
 /etc/init.d/rpcd restart
 logread | grep -i luci
 ```
 
-LuCI 页面入口：**服务 → WARP MASQUE**。
-
 ## 6. 首次注册 WARP 设备
 
 1. 打开 LuCI：**服务 → WARP MASQUE**。
 2. 阅读条款说明。
-3. 由用户主动点击 **「同意条款并注册」**。
-4. 等待注册任务完成，刷新页面查看状态。
+3. 用户主动点击 **「同意条款并注册」**。
+4. 等待注册任务完成并刷新状态。
 5. 注册配置保存在 `/etc/warp-masque/config.json`。
 
-注册命令由插件在用户授权后调用：
+注册由插件在用户明确授权后执行：
 
 ```sh
 /usr/bin/usque -c /etc/warp-masque/config.json register --accept-tos --name "OpenWrt-WARP-MASQUE"
 ```
 
-如果已经存在注册配置，不要为了重复注册而直接删除。配置包含私钥和访问令牌，请勿公开：
+配置文件包含私钥和访问令牌，不要上传到公开仓库或发送给他人：
 
 ```sh
 chmod 700 /etc/warp-masque
@@ -186,9 +182,11 @@ tail -n 60 /var/run/warp-masque/register.log
 logread -e warp-masque
 ```
 
-## 7. 启动、停止与开机启动
+已经注册过的设备不要为了重复注册而直接删除配置文件。
 
-注册成功后，可在 LuCI 页面启动代理。也可以 SSH 执行：
+## 7. 启动、停止和开机启动
+
+注册成功后，可在 LuCI 页面启动代理，也可执行：
 
 ```sh
 /etc/init.d/warp-masque enable
@@ -203,7 +201,7 @@ uci commit warp-masque
 /etc/init.d/warp-masque stop
 ```
 
-取消开机启动：
+禁止开机启动：
 
 ```sh
 /etc/init.d/warp-masque disable
@@ -211,7 +209,14 @@ uci set warp-masque.main.enabled='0'
 uci commit warp-masque
 ```
 
-查看进程、端口和日志：
+默认本机监听地址：
+
+| 类型 | 地址 | 端口 |
+|---|---|---:|
+| SOCKS5 | 127.0.0.1 | 32500 |
+| HTTP CONNECT | 127.0.0.1 | 32511 |
+
+检查进程、端口和日志：
 
 ```sh
 ps | grep '[u]sque'
@@ -219,14 +224,7 @@ netstat -lntp 2>/dev/null | grep -E '32500|32511'
 logread -e warp-masque
 ```
 
-默认本机监听地址和端口保持原样：
-
-| 代理 | 地址 | 端口 |
-|---|---|---:|
-| SOCKS5 | 127.0.0.1 | 32500 |
-| HTTP CONNECT | 127.0.0.1 | 32511 |
-
-## 8. 代理测试
+## 8. 代理连通性测试
 
 SOCKS5：
 
@@ -240,51 +238,76 @@ HTTP CONNECT：
 curl -v -x http://127.0.0.1:32511 https://www.cloudflare.com/cdn-cgi/trace
 ```
 
-如未安装 curl，按系统包管理器安装匹配版本的 curl。
+测试成功仅说明路由器本机代理可用，不代表 PassWall 外层连接已经防回环。
 
-## 9. PassWall 注意事项
+## 9. 升级方式
 
-本项目仍然不会自动添加、删除或修改 PassWall 节点，也不会自动暂停 PassWall。用户可按原方式手动添加本地代理：
+先备份 OpenWrt 配置：
 
-- SOCKS5：`127.0.0.1:32500`
-- HTTP：`127.0.0.1:32511`
+```sh
+sysupgrade -b /tmp/openwrt-backup.tar.gz
+```
 
-**防回环限制保持不变：** PassWall 可能捕获 usque 的 MASQUE 外层连接。当前项目尚未完成并验证专用绕行策略，因此不要把该节点作为全网正式出口，直到项目另行发布防回环验证完成的版本。
+下载与设备 target、架构、包管理器匹配的新包并校验 SHA256。然后直接用对应包管理器升级：
 
-## 10. 卸载
+opkg：
 
-先停止服务：
+```sh
+opkg install /tmp/对应设备的warp-masque.ipk
+```
+
+apk：
+
+```sh
+apk add --allow-untrusted --upgrade /tmp/对应设备的warp-masque.apk
+```
+
+升级后检查服务和 LuCI 页面。不要跨架构、跨 target 升级。
+
+## 10. 完整卸载命令
+
+先停止服务并取消开机启动：
 
 ```sh
 /etc/init.d/warp-masque stop
 /etc/init.d/warp-masque disable
 ```
 
-OpenWrt 25.12 APK：
-
-```sh
-apk del warp-masque
-```
-
-OpenWrt 24.10 及更早 IPK：
+### OpenWrt 24.10.8 / IPK / opkg
 
 ```sh
 opkg remove warp-masque
 ```
 
-如确定不再需要注册密钥，再手动删除配置（不可恢复）：
+### OpenWrt 25.12.6 / APK v3 / apk
+
+```sh
+apk del warp-masque
+```
+
+检查是否卸载：
+
+```sh
+opkg list-installed 2>/dev/null | grep -i warp-masque || true
+apk info 2>/dev/null | grep -i warp-masque || true
+test ! -e /etc/init.d/warp-masque && echo "服务脚本已卸载"
+```
+
+### 可选：删除本机注册配置（不可恢复）
+
+卸载软件包通常不会自动删除用户的 WARP 注册密钥。只有确定不再需要该设备身份时，才执行：
 
 ```sh
 rm -rf /etc/warp-masque
 rm -rf /var/run/warp-masque
 ```
 
-## 11. 重要提醒
+如果曾手动把 SOCKS5/HTTP 代理添加到 PassWall，请自行在 PassWall 页面删除对应节点；本插件不会自动修改 PassWall。
 
-- IPK 和 APK 是不同包格式，按系统包管理器选择。
-- 本次新增 APK 不改变原插件运行逻辑。
-- 当前包仅适用于 x86_64。
-- 不要混用不同 OpenWrt 版本的软件源。
-- 默认仅监听 127.0.0.1，不建议随意改为 0.0.0.0。
-- 安装成功不代表 PassWall 外层连接防回环已经验证。
-- WARP 配置文件属于敏感凭据，不要上传到公开仓库。
+## 11. 功能边界与安全说明
+
+- 本项目使用 WARP MASQUE，不使用 TUN，不接管 LAN 默认路由。
+- 默认代理仅监听 127.0.0.1。
+- PassWall 节点由用户手动添加，不自动暂停或修改 PassWall。
+- PassWall 可能捕获 usque 发出的 MASQUE 外层连接；专用绕行与防回环仍需独立实机验证。验证完成前，不要将其作为全网正式出口。
+- 构建矩阵成功表示对应 SDK 构建和包文件检查通过，不等于所有实体路由器都已完成安装、升级、卸载和网络实测。
