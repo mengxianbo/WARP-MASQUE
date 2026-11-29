@@ -62,4 +62,4 @@
 - ELF 架构校验已区分 x86_64 与 ARM，避免 x86_64 被 ARM-only 检查误判失败。
 - x86_64 软件包版本已调整为 1.3.0；旧的自动 build-N Release 发布步骤已禁用，避免产生多个非统一发布入口。
 
-x86_64 Actions 构建 #44（run ID：46325290660）已失败，日志定位到 IPK 校验把实际成员名 `control` 错误写成 `./control`。该检查已在提交 `5b0e1299fc332bc7a80d059e6e1d4c84333eecd0` 修正；修复提交的新 CI 结果尚未返回。七个目标中的 ImmortalWrt、LEDE、iStoreOS、KWRT、X-WRT 仍未完成各自原生 SDK/ABI 构建和设备验收；因此目前仍不能宣称“七固件全部兼容”，也没有发布 v1.3.0。
+x86_64 Actions 构建 #44（run ID：46325290660）已失败，日志定位到 IPK 校验把实际成员名 `control` 错误写成 `./control`。该检查已在提交 `5b0e1299fc332bc7a80d059e6e1d4c84333eecd0` 修正；新 CI #46（run ID：46325385219）目前正在执行，尚未出结果。七个目标中的 ImmortalWrt、LEDE、iStoreOS、KWRT、X-WRT 仍未完成各自原生 SDK/ABI 构建和设备验收；因此目前仍不能宣称“七固件全部兼容”，也没有发布 v1.3.0。
