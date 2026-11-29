@@ -91,7 +91,7 @@ jobs:
           ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" | grep -Fx 'control.tar.gz'
           ar t "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" | grep -Fx 'data.tar.gz'
           test "$(ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" debian-binary)" = "2.0"
-          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" control.tar.gz | tar -tzf - | grep -Fx './control'
+          ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" control.tar.gz | tar -tzf - | grep -Fx 'control'
           ar p "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
 
       - name: Install OpenWrt SDK build prerequisites
