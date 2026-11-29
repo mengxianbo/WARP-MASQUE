@@ -127,9 +127,9 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           if [ '${{ matrix.ext }}' = ipk ]; then
-            ar t "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.ipk" | grep -E 'control|data'
+            tar -tzf "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.ipk" | grep -E 'control|data'
           else
-            file "warp-masque-${{ matrix.arch }}-${{ matrix.target }}.apk"
+            file "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.apk"
           fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
