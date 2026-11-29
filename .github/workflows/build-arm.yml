@@ -138,16 +138,24 @@ jobs:
         run: |
           set -euxo pipefail
           cd dist
-          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
-          test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          test -s "$PACKAGE"
           if [ '${{ matrix.ext }}' = ipk ]; then
-            # IPK is an ar archive, not a gzip-compressed tar archive.
+            # IPK uses an ar container with three mandatory members.
             ar t "$PACKAGE" | grep -Fx 'debian-binary'
             ar t "$PACKAGE" | grep -Fx 'control.tar.gz'
             ar t "$PACKAGE" | grep -Fx 'data.tar.gz'
             test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
-            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control
+            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
+            ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
+            ar p "$PACKAGE" control.tar.gz | tar -xOzf - ./control | grep -q '^Architecture: '
+          else
+            # APK v3 is a gzip-compressed tar archive with .PKGINFO and data.tar.gz.
+            tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
+            tar -tzf "$PACKAGE" | grep -Fx 'data.tar.gz'
+            tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+          fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
         with:
