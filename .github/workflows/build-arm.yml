@@ -111,7 +111,7 @@ jobs:
           ./scripts/feeds install -p luci luci-base
           make defconfig
           make package/warp-masque/compile V=s
-          PKG_FILE="$(find bin/packages -type f -name 'warp-masque_*.${{ matrix.ext }}' -print -quit)"
+          PKG_FILE="$(find bin/packages -type f -name 'warp-masque*.${{ matrix.ext }}' -print -quit)"
           test -n "$PKG_FILE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
