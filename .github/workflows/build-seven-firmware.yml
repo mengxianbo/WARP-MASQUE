@@ -136,8 +136,8 @@ jobs:
           make defconfig
           # A full firmware source tree is not an SDK: bootstrap its host tools
           # and target toolchain before compiling an out-of-tree package.
-          make -j2 tools/install
-          make -j2 toolchain/install
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
           # This is a userspace LuCI/proxy package build, not a full firmware image.
           # Do not let default device profiles pull unrelated kernel-module builds
           # (for example LEDE's mdio_devres.ko) into this package-only CI job.
