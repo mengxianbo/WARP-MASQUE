@@ -23,6 +23,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  lint-workflows:
+    name: Lint workflow syntax
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.3'
+          cache: false
+      - name: Validate all workflow files
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
+
   native-x86_64:
     name: ${{ matrix.firmware }} / x86_64 native build
     runs-on: ubuntu-24.04
