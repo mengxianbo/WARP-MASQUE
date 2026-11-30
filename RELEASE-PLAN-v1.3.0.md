@@ -8,17 +8,17 @@
 
 ## 七个目标
 
-| 编号 | 固件目标 | 构建要求 | 当前验收状态 |
+| 编号 | 固件目标 | 当前构建基线 | 计划架构 |
 |---|---|---|---|
-| 1 | OpenWrt 24.10.x x86_64 | 对应官方 SDK 原生构建，IPK | SDK 文件与校验值已锁定；需在本发布分支重新构建并验包 |
-| 2 | OpenWrt 25.12.x x86_64 | 对应官方 SDK 原生构建，APK v3 | SDK 文件与校验值已锁定；需在本发布分支重新构建并验包 |
-| 3 | ImmortalWrt x86_64 | 对应版本/target 的原生 SDK | SDK/ABI 尚未锁定，未验证 |
-| 4 | LEDE x86_64 | 对应分支和 target 的原生 SDK/源码构建 | SDK/ABI 尚未锁定，未验证 |
-| 5 | iStoreOS x86_64 | 对应固件版本的原生 SDK/包环境 | SDK/ABI 尚未锁定，未验证 |
-| 6 | KWRT x86_64 | 对应固件版本的原生 SDK/包环境 | SDK/ABI 尚未锁定，未验证 |
-| 7 | X-WRT x86_64 | 对应固件版本的原生 SDK/包环境 | SDK/ABI 尚未锁定，未验证 |
+| 1 | OpenWrt 24.10 | 官方源码分支 `openwrt-24.10` | x86_64、ARM64、ARMv7 |
+| 2 | OpenWrt 25.12 | 官方源码分支 `openwrt-25.12` | x86_64、ARM64、ARMv7 |
+| 3 | ImmortalWrt | `openwrt-25.12` 源码分支 | x86_64、ARM64、ARMv7 |
+| 4 | LEDE | `coolsnowwolf/lede` 的 `master` 源码分支 | x86_64、ARM64、ARMv7 |
+| 5 | iStoreOS | `istoreos-25.12` 源码分支 | x86_64、ARM64、ARMv7 |
+| 6 | KWRT | KWRT 25.12 配置仓库；其构建流程使用官方 OpenWrt 25.12 作为 buildroot | x86_64、ARM64、ARMv7 |
+| 7 | X-WRT | `x-wrt/x-wrt` 的 `master` 源码分支 | x86_64、ARM64、ARMv7 |
 
-**注意：** 七固件是七个独立目标，不是把 OpenWrt 包改名后分发给其他固件。每个目标必须分别确定版本、target/subtarget、架构、包管理器、ABI 和依赖。
+七固件原生构建工作流按每个固件的 buildroot 自动选择 IPK 或 APK v3，并分别构建 x86_64、armsr/armv8、armsr/armv7。KWRT 仓库本身是设备配置/构建配置仓库，不是独立 buildroot；因此其包使用它公开构建流程所基于的 OpenWrt 25.12 工具链构建，并单独标注这一基线，不伪称为 KWRT 自有 SDK。
 
 ## 原正式版功能继承要求
 
@@ -54,12 +54,14 @@
 
 ## 当前状态
 
-截至 2026-11-30，已在发布分支完成以下构建流程修复，但尚未通过本轮 CI 验证：
+截至 2026-11-30，本分支已建立完整的构建验收框架，但**七固件统一正式版尚未全部成功**，不得发布 v1.3.0：
 
-- ARM/多架构工作流的 IPK 校验已改为检查标准 `ar` 容器及其三个成员，不再错误地把 IPK 当作 gzip tar。
-- APK v3 校验增加了 `.PKGINFO`、`data.tar.gz` 和架构字段检查。
-- 官方 OpenWrt 构建矩阵补入 x86_64 的 24.10.8/IPK 与 25.12.6/APK 两项；原 ARM64/ARMv7 矩阵保留，合计 22 个 SDK 构建任务。
-- ELF 架构校验已区分 x86_64 与 ARM，避免 x86_64 被 ARM-only 检查误判失败。
-- x86_64 软件包版本已调整为 1.3.0；旧的自动 build-N Release 发布步骤已禁用，避免产生多个非统一发布入口。
+- 新增 `.github/workflows/build-seven-firmware.yml`：7 个固件配置 × 3 种架构（x86_64、ARM64、ARMv7），共 21 个独立原生包构建任务。
+- 新工作流先运行 actionlint 检查所有工作流，再构建 21 个包；每个包检查实际 ELF 架构、IPK/APK v3 格式、元数据、核心文件、Shell 语法、LuCI Lua 语法和 SHA256。
+- 新增统一发布门禁：必须成功收集 21 个构建产物、逐包复核 SHA256 后才会生成统一预发布 Artifact。它不会自动创建或发布 GitHub Release。
+- KWRT 不是独立 buildroot 仓库；已按其公开的 25.12 构建流程，以官方 OpenWrt 25.12 作为 buildroot，并在元数据中记录 KWRT 配置仓库与实际 buildroot，避免虚报来源。
+- 修复旧 ARM 工作流的 IPK 校验、ELF 架构判断和 shellcheck 问题；旧自动 Release 发布步骤已移除。
+- 旧 x86_64 工作流改为手动触发，避免每次 PR 提交重复占用 Actions 资源；正式发布统一由新门禁控制。
+- 之前的 x86_64 单任务构建 #46/#49 成功，只能证明对应 OpenWrt x86_64 构建流程通过，不能代表七固件或 ARM 架构成功。
 
-x86_64 Actions 构建 #44（run ID：46325290660）已失败，日志定位到 IPK 校验把实际成员名 `control` 错误写成 `./control`。该检查已在提交 `5b0e1299fc332bc7a80d059e6e1d4c84333eecd0` 修正；新 CI #46（run ID：46325385219）目前正在执行，尚未出结果。七个目标中的 ImmortalWrt、LEDE、iStoreOS、KWRT、X-WRT 仍未完成各自原生 SDK/ABI 构建和设备验收；因此目前仍不能宣称“七固件全部兼容”，也没有发布 v1.3.0。
+当前新矩阵正在排队/执行，21 个固件架构组合尚无完整成功结果。旧官方 ARM 矩阵也需要独立完成。即使所有包构建和静态检查通过，仍须完成安装、从 v1.2.0 升级、卸载保留用户配置，以及实体设备/虚拟机代理连通性验收。任一项未通过，都不能宣布“七固件统一正式版全部成功”，也不能发布 v1.3.0。
