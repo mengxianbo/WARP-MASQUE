@@ -84,6 +84,19 @@ sh /tmp/warp-masque-compat-preflight.sh
 
 ## 五、完整安装命令
 
+
+## 自动识别并安装（推荐）
+
+无需手动挑选 x86_64 / ARM64 / ARMv7 文件。路由器 SSH 执行下面两条命令，脚本会自动读取 `DISTRIB_TARGET`、`uname -m` 和系统包管理器，匹配 **v1.2.0 固定正式版**对应的 IPK 或 APK v3，下载后校验 SHA256，再安装：
+
+```sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+sh /tmp/warp-masque-install.sh
+```
+
+脚本支持当前 v1.2.0 Release 已列出的 x86/64、5 组 ARM64 target 和 5 组 ARMv7 target。target、CPU 架构或包管理器无法明确匹配时会停止，不会猜测近似包，也不会自动切换到 v1.3.0、Actions 临时产物或其他版本。执行前建议备份配置；脚本只负责安装软件包，不会替用户注册 WARP 设备或启动代理。
+
+
 完整安装、上传、验证、注册、启动和卸载命令已单独整理在 [INSTALL.md](INSTALL.md)。
 
 ### OpenWrt 24.10 及更早版本：IPK（opkg）
