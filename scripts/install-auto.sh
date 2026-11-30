@@ -47,7 +47,7 @@ case "$ASSET" in
 esac
 
 # Prefer the package manager that actually owns this firmware's package database.
-if command -v apk >/dev/null 2>&1 && [ -d /etc/apk ]; then
+if command -v apk >/dev/null 2>&1 && { [ -d /etc/apk ] || ! command -v opkg >/dev/null 2>&1; }; then
   FORMAT="apk"
   PM="apk"
 elif command -v opkg >/dev/null 2>&1; then
