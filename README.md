@@ -56,7 +56,10 @@
 ## 自动安装
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v1.3.0/scripts/install-auto.sh
+rm -f /tmp/warp-masque-install.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/990dff9f35528a53ca4a58c5c7d34fcd7068bc58/scripts/install-auto.sh
+chmod 755 /tmp/warp-masque-install.sh
+grep -E '设备型号|软件包架构|SHA256SUMS|最终匹配资产' /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
 
