@@ -54,9 +54,12 @@ jobs:
           - firmware: iStoreOS
             repo: istoreos/istoreos
             branch: istoreos-25.12
-          - firmware: KWRT
-            repo: kiddin9/Kwrt
-            branch: '25.12'
+          # KWRT is a device/profile overlay, not a standalone OpenWrt buildroot.
+          # Its own workflow clones upstream OpenWrt 25.12 as the actual build tree.
+          - firmware: KWRT (OpenWrt 25.12 base)
+            repo: openwrt/openwrt
+            branch: openwrt-25.12
+            profile_repo: kiddin9/Kwrt
           - firmware: X-WRT
             repo: x-wrt/x-wrt
             branch: master
@@ -136,7 +139,8 @@ jobs:
           cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-x86_64-${{ matrix.firmware }}.$EXT"
           {
             echo "Firmware: ${{ matrix.firmware }}"
-            echo "Source: ${{ matrix.repo }}"
+            echo "Firmware profile: ${{ matrix.profile_repo || matrix.repo }}"
+            echo "Build source: ${{ matrix.repo }}"
             echo "Branch: ${{ matrix.branch }}"
             echo "Source commit: $(git rev-parse HEAD)"
             echo "Target: x86/64"
