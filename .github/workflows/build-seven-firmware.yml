@@ -27,42 +27,28 @@ jobs:
           go-version: '1.26.3'
           cache: false
       - name: Validate all workflow files
-        run: |
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
 
-  native-x86_64:
-    name: ${{ matrix.firmware }} / x86_64 native build
+  native-package:
+    name: ${E("matrix.firmware.name")} / ${E("matrix.arch.name")}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
       fail-fast: false
       max-parallel: 7
       matrix:
-        include:
-          - firmware: OpenWrt 24.10
-            repo: openwrt/openwrt
-            branch: openwrt-24.10
-          - firmware: OpenWrt 25.12
-            repo: openwrt/openwrt
-            branch: openwrt-25.12
-          - firmware: ImmortalWrt
-            repo: immortalwrt/immortalwrt
-            branch: openwrt-25.12
-          - firmware: LEDE
-            repo: coolsnowwolf/lede
-            branch: master
-          - firmware: iStoreOS
-            repo: istoreos/istoreos
-            branch: istoreos-25.12
-          # KWRT is a device/profile overlay, not a standalone OpenWrt buildroot.
-          # Its own workflow clones upstream OpenWrt 25.12 as the actual build tree.
-          - firmware: KWRT (OpenWrt 25.12 base)
-            repo: openwrt/openwrt
-            branch: openwrt-25.12
-            profile_repo: kiddin9/Kwrt
-          - firmware: X-WRT
-            repo: x-wrt/x-wrt
-            branch: master
+        firmware:
+          - { name: OpenWrt 24.10, slug: openwrt-24.10, repo: openwrt/openwrt, branch: openwrt-24.10 }
+          - { name: OpenWrt 25.12, slug: openwrt-25.12, repo: openwrt/openwrt, branch: openwrt-25.12 }
+          - { name: ImmortalWrt, slug: immortalwrt, repo: immortalwrt/immortalwrt, branch: openwrt-25.12 }
+          - { name: LEDE, slug: lede, repo: coolsnowwolf/lede, branch: master }
+          - { name: iStoreOS, slug: istoreos, repo: istoreos/istoreos, branch: istoreos-25.12 }
+          - { name: KWRT, slug: kwrt, repo: kiddin9/Kwrt, branch: '25.12', build_repo: openwrt/openwrt, build_branch: openwrt-25.12 }
+          - { name: X-WRT, slug: x-wrt, repo: x-wrt/x-wrt, branch: master }
+        arch:
+          - { name: x86_64, slug: x86_64, board: x86, subtarget: x86_64, goarch: amd64, goarm: '', elf_machine: 'Advanced Micro Devices X86-64|X86-64' }
+          - { name: ARM64, slug: arm64, board: armsr, subtarget: armv8, goarch: arm64, goarm: '', elf_machine: 'AArch64' }
+          - { name: ARMv7, slug: arm32, board: armsr, subtarget: armv7, goarch: arm, goarm: '7', elf_machine: 'ARM' }
 
     steps:
       - name: Checkout WARP-MASQUE package sources
@@ -79,22 +65,35 @@ jobs:
           go-version: '1.26.3'
           cache: false
 
-      - name: Clone native firmware source
+      - name: Clone firmware build source
+        env:
+          BUILD_REPO: ${E("matrix.firmware.build_repo || matrix.firmware.repo")}
+          BUILD_BRANCH: ${E("matrix.firmware.build_branch || matrix.firmware.branch")}
         run: |
           set -euxo pipefail
-          git clone --depth 1 --branch "${{ matrix.branch }}" "https://github.com/${{ matrix.repo }}.git" buildroot
+          git clone --depth 1 --branch "$BUILD_BRANCH" "https://github.com/$BUILD_REPO.git" buildroot
           git -C buildroot rev-parse HEAD | tee firmware-source-commit.txt
+          echo "Firmware profile repository: ${E("matrix.firmware.repo")}"
 
-      - name: Build static usque x86_64 binary
+      - name: Build static usque binary for target architecture
+        env:
+          GOOS: linux
+          GOARCH: ${E("matrix.arch.goarch")}
+          GOARM: ${E("matrix.arch.goarm")}
+          CGO_ENABLED: '0'
         run: |
           set -euxo pipefail
           git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git usque-src
           cd usque-src
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
+          go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
+          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${E("matrix.arch.elf_machine")}'
 
       - name: Prepare native package in firmware buildroot
+        env:
+          BOARD: ${E("matrix.arch.board")}
+          SUBTARGET: ${E("matrix.arch.subtarget")}
+          ARCH_NAME: ${E("matrix.arch.name")}
         run: |
           set -euxo pipefail
           cd buildroot
@@ -113,68 +112,75 @@ jobs:
           install -m 0644 "$GITHUB_WORKSPACE/LICENSE" "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
           install -m 0644 "$GITHUB_WORKSPACE/THIRD_PARTY_NOTICES.md" "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
           cp "$GITHUB_WORKSPACE/openwrt/apk/Makefile" "$PKG/Makefile"
-          cat > .config <<'EOF'
-          CONFIG_TARGET_x86=y
-          CONFIG_TARGET_x86_64=y
-          CONFIG_TARGET_x86_64_DEVICE_generic=y
-          CONFIG_PACKAGE_warp-masque=m
-          EOF
+          {
+            echo "CONFIG_TARGET_$BOARD=y"
+            echo "CONFIG_TARGET_${BOARD}_$SUBTARGET=y"
+            if [ "$ARCH_NAME" = x86_64 ]; then
+              echo "CONFIG_TARGET_x86_64_DEVICE_generic=y"
+            fi
+            echo "CONFIG_PACKAGE_warp-masque=m"
+          } > .config
           make defconfig
-          grep -q '^CONFIG_TARGET_x86_64=y' .config
+          grep -q "^CONFIG_TARGET_$BOARD=y" .config
+          grep -q "^CONFIG_TARGET_${BOARD}_$SUBTARGET=y" .config
           grep -q '^CONFIG_PACKAGE_warp-masque=m' .config
 
-      - name: Compile package with the firmware's own toolchain and package manager
+      - name: Compile package with the firmware native toolchain
         working-directory: buildroot
         run: |
           set -euxo pipefail
           make -j2 package/warp-masque/compile V=s
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          if grep -q '^CONFIG_USE_APK=y' .config; then
-            EXT=apk
-          else
-            EXT=ipk
-          fi
+          if grep -q '^CONFIG_USE_APK=y' .config; then EXT=apk; else EXT=ipk; fi
           PACKAGE="$(find bin/packages -type f -name "warp-masque_*.$EXT" -print -quit)"
           test -n "$PACKAGE"
-          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-x86_64-${{ matrix.firmware }}.$EXT"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-${E("matrix.arch.slug")}-${E("matrix.firmware.slug")}.$EXT"
           {
-            echo "Firmware: ${{ matrix.firmware }}"
-            echo "Firmware profile: ${{ matrix.profile_repo || matrix.repo }}"
-            echo "Build source: ${{ matrix.repo }}"
-            echo "Branch: ${{ matrix.branch }}"
-            echo "Source commit: $(git rev-parse HEAD)"
-            echo "Target: x86/64"
+            echo "Firmware: ${E("matrix.firmware.name")}"
+            echo "Firmware profile repository: ${E("matrix.firmware.repo")}"
+            echo "Build source: ${E("matrix.firmware.build_repo || matrix.firmware.repo")}"
+            echo "Build branch: ${E("matrix.firmware.build_branch || matrix.firmware.branch")}"
+            echo "Build source commit: $(git rev-parse HEAD)"
+            echo "Target: ${E("matrix.arch.board")}/${E("matrix.arch.subtarget")}"
+            echo "Architecture: ${E("matrix.arch.name")}"
             echo "Package manager: $EXT"
-            echo "Package file: $(basename "$PACKAGE")"
+            echo "Native package: $(basename "$PACKAGE")"
           } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
 
-      - name: Verify native package format and payload
+      - name: Verify package format, architecture and payload
         run: |
           set -euxo pipefail
           cd dist
-          PACKAGE="$(find . -maxdepth 1 -type f -name 'warp-masque-x86_64-*' -print -quit)"
+          PACKAGE="$(find . -maxdepth 1 -type f -name 'warp-masque-*' -print -quit)"
           test -n "$PACKAGE"
+          mkdir -p /tmp/warp-masque-data
           if [[ "$PACKAGE" == *.ipk ]]; then
             ar t "$PACKAGE" | grep -Fx debian-binary
             ar t "$PACKAGE" | grep -Fx control.tar.gz
             ar t "$PACKAGE" | grep -Fx data.tar.gz
             test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
             ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -Fx control
-            ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
             ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
+            ar p "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
           else
             tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tzf "$PACKAGE" | grep -Fx data.tar.gz
             tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^pkgname = warp-masque$'
             tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+            tar -xOzf "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
           fi
+          test -x /tmp/warp-masque-data/usr/bin/usque
+          readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${E("matrix.arch.elf_machine")}'
+          test -s /tmp/warp-masque-data/etc/config/warp-masque
+          test -x /tmp/warp-masque-data/etc/init.d/warp-masque
+          test -x /tmp/warp-masque-data/usr/libexec/warp-masque
           sha256sum "$PACKAGE" > SHA256SUMS.txt
           cat BUILD-METADATA.txt
 
-      - name: Upload firmware-specific package
+      - name: Upload firmware and architecture package
         uses: actions/upload-artifact@v4
         with:
-          name: warp-masque-${{ matrix.firmware }}-x86_64
+          name: warp-masque-${E("matrix.firmware.slug")}-${E("matrix.arch.slug")}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
