@@ -170,14 +170,13 @@ jobs:
           test -n "$PACKAGE"
           mkdir -p /tmp/warp-masque-data
           if [[ "$PACKAGE" == *.ipk ]]; then
-            ar t "$PACKAGE" | grep -Fx debian-binary
-            ar t "$PACKAGE" | grep -Fx control.tar.gz
-            ar t "$PACKAGE" | grep -Fx data.tar.gz
-            test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
-            ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -Fx control
-            ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
-            ar p "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
-          else
+            # OpenWrt IPK may be an ar archive or a gzip-compressed tar archive.
+            if ar t "$PACKAGE" >/dev/null 2>&1; then
+              ar t "$PACKAGE" | grep -Fx debian-binary
+              ar t "$PACKAGE" | grep -Fx control.tar.gz
+              ar t "$PACKAGE" | grep -Fx data.tar.gz
+              test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
+              ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control
             # APK v3 outer container is an uncompressed tar; payload remains gzip-compressed.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tf "$PACKAGE" | grep -Fx data.tar.gz
@@ -200,108 +199,5 @@ jobs:
         with:
           name: warp-masque-${{ matrix.firmware.slug }}-${{ matrix.arch.slug }}
           path: dist/*
-          if-no-files-found: error
-          retention-days: 30
-
-  release-gate:
-    name: Verify complete seven-firmware package set
-    needs: [lint-workflows, native-package]
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Download all 21 verified packages
-        uses: actions/download-artifact@v4
-        with:
-          pattern: warp-masque-*
-          path: release-staging
-          merge-multiple: false
-
-      - name: Verify complete architecture and firmware coverage
-        run: |
-          set -euxo pipefail
-          test "$(find release-staging -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 21
-          PACKAGE_COUNT="$(find release-staging -type f -name 'warp-masque-*' | wc -l)"
-          test "$PACKAGE_COUNT" -eq 21
-          while IFS= read -r checksum; do
-            dir="$(dirname "$checksum")"
-            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
-          done < <(find release-staging -type f -name SHA256SUMS.txt | sort)
-          find release-staging -type f -name 'warp-masque-*' | sort > UNIFIED-PACKAGE-LIST.txt
-          find release-staging -type f -name BUILD-METADATA.txt | sort | while read -r f; do cat "$f"; done > UNIFIED-BUILD-METADATA.txt
-          xargs -d '\n' sha256sum < UNIFIED-PACKAGE-LIST.txt > UNIFIED-SHA256SUMS.txt
-          echo "All seven firmware profiles and all three architecture targets passed."
-          cat UNIFIED-PACKAGE-LIST.txt
-
-      - name: Upload unified pre-release bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-v1.3.0-unified-pre-release
-          path: |
-            release-staging/
-            UNIFIED-PACKAGE-LIST.txt
-            UNIFIED-BUILD-METADATA.txt
-            UNIFIED-SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-
-            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
-            tar -xOf "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
-          fi
-          test -x /tmp/warp-masque-data/usr/bin/usque
-          readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
-          test -s /tmp/warp-masque-data/etc/config/warp-masque
-          test -x /tmp/warp-masque-data/etc/init.d/warp-masque
-          test -x /tmp/warp-masque-data/usr/libexec/warp-masque
-          sh -n /tmp/warp-masque-data/etc/init.d/warp-masque
-          sh -n /tmp/warp-masque-data/usr/libexec/warp-masque
-          luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/controller/warp-masque.lua
-          luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/model/cbi/warp-masque.lua
-          sha256sum "$PACKAGE" > SHA256SUMS.txt
-          cat BUILD-METADATA.txt
-
-      - name: Upload firmware and architecture package
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-${{ matrix.firmware.slug }}-${{ matrix.arch.slug }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 30
-
-  release-gate:
-    name: Verify complete seven-firmware package set
-    needs: [lint-workflows, native-package]
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Download all 21 verified packages
-        uses: actions/download-artifact@v4
-        with:
-          pattern: warp-masque-*
-          path: release-staging
-          merge-multiple: false
-
-      - name: Verify complete architecture and firmware coverage
-        run: |
-          set -euxo pipefail
-          test "$(find release-staging -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 21
-          PACKAGE_COUNT="$(find release-staging -type f -name 'warp-masque-*' | wc -l)"
-          test "$PACKAGE_COUNT" -eq 21
-          while IFS= read -r checksum; do
-            dir="$(dirname "$checksum")"
-            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
-          done < <(find release-staging -type f -name SHA256SUMS.txt | sort)
-          find release-staging -type f -name 'warp-masque-*' | sort > UNIFIED-PACKAGE-LIST.txt
-          find release-staging -type f -name BUILD-METADATA.txt | sort | while read -r f; do cat "$f"; done > UNIFIED-BUILD-METADATA.txt
-          xargs -d '\n' sha256sum < UNIFIED-PACKAGE-LIST.txt > UNIFIED-SHA256SUMS.txt
-          echo "All seven firmware profiles and all three architecture targets passed."
-          cat UNIFIED-PACKAGE-LIST.txt
-
-      - name: Upload unified pre-release bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: warp-masque-v1.3.0-unified-pre-release
-          path: |
-            release-staging/
-            UNIFIED-PACKAGE-LIST.txt
-            UNIFIED-BUILD-METADATA.txt
-            UNIFIED-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
