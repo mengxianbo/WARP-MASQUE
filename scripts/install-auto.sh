@@ -18,10 +18,22 @@ TARGET="${DISTRIB_TARGET:-}"
 MACHINE="$(uname -m 2>/dev/null || true)"
 [ -n "$MACHINE" ] || fail "无法识别 CPU 架构。"
 
+# Read the device model from common OpenWrt/Linux locations.
+DEVICE_MODEL=""
+for MODEL_FILE in /tmp/sysinfo/model /proc/device-tree/model /sys/firmware/devicetree/base/model; do
+  if [ -r "$MODEL_FILE" ]; then
+    DEVICE_MODEL="$(tr -d '\000' < "$MODEL_FILE" | sed 's/[[:space:]]*$//')"
+    [ -n "$DEVICE_MODEL" ] && break
+  fi
+done
+BOARD_NAME=""
+[ ! -r /tmp/sysinfo/board_name ] || BOARD_NAME="$(cat /tmp/sysinfo/board_name 2>/dev/null || true)"
+[ -n "$DEVICE_MODEL" ] || DEVICE_MODEL="\${BOARD_NAME:-未知设备}"
+
 case "$MACHINE" in
   x86_64|amd64) ARCH_SLUG="x86_64" ;;
   aarch64|arm64) ARCH_SLUG="arm64" ;;
-  armv7l|armv7*) ARCH_SLUG="arm32" ;;
+  armv7l|armv7*|armhf) ARCH_SLUG="arm32" ;;
   *) fail "不支持 CPU 架构 '$MACHINE'；本版本只提供 x86_64、ARM64、ARMv7。"
 esac
 
@@ -153,8 +165,15 @@ FILE="${ASSET}.${FORMAT}"
 
 echo "设备识别结果："
 echo "  固件：${DISTRIB_ID:-unknown} ${DISTRIB_RELEASE:-unknown} ($FIRMWARE)"
-echo "  target/subtarget：${TARGET:-由七固件架构矩阵匹配}"
-echo "  CPU：$MACHINE"
+echo "  设备型号：$DEVICE_MODEL"
+echo "  board_name：\${BOARD_NAME:-未知}"
+echo "  target/subtarget：\${TARGET:-未提供}"
+echo "  CPU：$MACHINE（归一化：$ARCH_SLUG）"
+if [ "$PM" = "opkg" ]; then
+  echo "  软件包架构：$(opkg print-architecture 2>/dev/null | awk 'NR>1 {printf "%s%s", sep, $2; sep=","}' || true)"
+else
+  echo "  软件包架构：$(apk --print-arch 2>/dev/null || true)"
+fi
 echo "  包管理器：$PM"
 echo "  固定正式版：$RELEASE"
 echo "  匹配安装包：$FILE"
@@ -162,8 +181,23 @@ echo
 echo "说明：脚本只按 v1.3.0 正式版下载，不会猜测其他 target，也不会自动注册设备或启动代理。"
 
 cd "$TMP"
-wget -O "$FILE" "$BASE/$FILE" || fail "下载软件包失败，请检查 GitHub 网络连接或固件/架构选择。"
-wget -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载 SHA256SUMS.txt 失败。"
+# SHA256SUMS is the authoritative index of files actually published in this release.
+wget -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载 SHA256SUMS.txt 失败，无法确认正式版资产清单。"
+CANDIDATES="$FILE"
+if [ "$FORMAT" = "apk" ] && [ "$FIRMWARE" != "openwrt" ] && [ "$ARCH_SLUG" = "x86_64" ]; then
+  CANDIDATES="$FILE warp-masque_1.3.0-1_x86_64.apk"
+fi
+SELECTED=""
+for CANDIDATE in $CANDIDATES; do
+  if awk -v f="$CANDIDATE" '$2==f || $2=="*"f {found=1} END {exit !found}' SHA256SUMS.txt; then
+    SELECTED="$CANDIDATE"
+    break
+  fi
+done
+[ -n "$SELECTED" ] || fail "正式版 $RELEASE 的资产清单中没有适配本设备的包：固件=$FIRMWARE，target=$TARGET，CPU=$ARCH_SLUG，格式=$FORMAT。候选：$CANDIDATES。设备已识别，但尚无已发布的匹配包，不会强行安装。"
+FILE="$SELECTED"
+echo "最终匹配资产：$FILE"
+wget -O "$FILE" "$BASE/$FILE" || fail "正式版资产下载失败：$FILE。"
 EXPECTED="$(awk -v f="$FILE" '$2==f || $2=="*"f {print $1; exit}' SHA256SUMS.txt)"
 [ -n "$EXPECTED" ] || fail "SHA256SUMS.txt 中没有 $FILE 对应的校验值。"
 printf '%s  %s\n' "$EXPECTED" "$FILE" | sha256sum -c - || fail "SHA256 校验失败，拒绝安装。"
