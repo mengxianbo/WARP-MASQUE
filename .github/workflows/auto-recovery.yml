@@ -1,0 +1,76 @@
+name: Build failure auto-recovery
+
+on:
+  workflow_run:
+    workflows:
+      - Build WARP-MASQUE ARM packages
+      - Seven-firmware native package build gate
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+jobs:
+  recover:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retry failed jobs once, then create a diagnostic issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            if (run.run_attempt === 1) {
+              await github.rest.actions.reRunFailedJobs({
+                owner,
+                repo,
+                run_id: run.id
+              });
+              core.notice(`Automatically retried failed jobs for ${run.name} #${run.run_number} (one retry limit).`);
+              return;
+            }
+
+            const title = `[Build recovery required] ${run.name} #${run.run_number}`;
+            const body = [
+              '## Automatic recovery exhausted',
+              '',
+              'The failed jobs were automatically retried once. The second attempt still failed.',
+              '',
+              `- Workflow: ${run.name}`,
+              `- Run: ${run.html_url}`,
+              `- Commit: ${run.head_sha}`,
+              `- Branch: ${run.head_branch}`,
+              `- Attempt: ${run.run_attempt}`,
+              '',
+              'Please inspect the failed job logs, fix the underlying source/build configuration, and rerun the workflow.',
+              'This automation deliberately does not make unreviewed source-code changes or publish releases.'
+            ].join('\n');
+
+            const openIssues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100
+            });
+            const existing = openIssues.data.find(issue => issue.title === title);
+            if (!existing) {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+                labels: ['build', 'automated-recovery']
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body
+              });
+            }
