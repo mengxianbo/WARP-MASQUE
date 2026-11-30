@@ -1,4 +1,5 @@
 name: Seven-firmware native package build gate
+# Release gate matrix: seven firmware source trees x x86_64/ARM64/ARMv7.
 
 on:
   workflow_dispatch:
