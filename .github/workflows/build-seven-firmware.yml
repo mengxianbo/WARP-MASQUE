@@ -8,19 +8,13 @@ on:
       - 'openwrt/**'
       - 'luci/**'
       - '.github/workflows/build-seven-firmware.yml'
-  push:
-    branches: [release/unified-v1.3.0]
-    paths:
-      - 'openwrt/**'
-      - 'luci/**'
-      - '.github/workflows/build-seven-firmware.yml'
 
 permissions:
   contents: read
 
 concurrency:
   group: seven-firmware-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   lint-workflows:
