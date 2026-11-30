@@ -25,10 +25,22 @@
 
 ## 2. 自动识别并安装（推荐）
 
+**最新版完整一键安装命令（固定提交版本，避免 raw main 缓存旧脚本）：**
+
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v1.3.0/scripts/install-auto.sh
+rm -f /tmp/warp-masque-install.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/990dff9f35528a53ca4a58c5c7d34fcd7068bc58/scripts/install-auto.sh
+chmod 755 /tmp/warp-masque-install.sh
+grep -E '设备型号|软件包架构|SHA256SUMS|最终匹配资产' /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
+
+说明：
+- 使用固定提交 `990dff9f35528a53ca4a58c5c7d34fcd7068bc58`，确保下载的是已修复设备型号识别和 x86_64 包名映射的脚本，不依赖可能滞后的 `main` raw 缓存。
+- 执行前会先删除旧脚本，再重新下载并赋予执行权限；`grep` 用于确认脚本包含设备型号、软件包架构、SHA256 清单和最终资产选择逻辑。
+- 安装器会识别固件、设备型号、target/subtarget、CPU 架构及 apk/opkg 包管理器；然后从 v1.3.0 的 `SHA256SUMS.txt` 中确认真实发布资产，下载并校验后安装。
+- 若正式版清单没有匹配资产、下载失败或校验失败，脚本会停止，不会猜包或强制安装。
+- 本命令固定安装 v1.3.0，不会自动注册 WARP、启动代理或修改 PassWall。
 
 脚本会读取 /etc/openwrt_release、DISTRIB_ID、DISTRIB_DESCRIPTION、DISTRIB_TARGET 和 uname -m，识别包管理器，下载固定 v1.3.0 资产并校验 SHA256。识别不明确、格式不匹配或校验失败时会停止。不会自动注册 WARP、启动代理或修改 PassWall。
 
