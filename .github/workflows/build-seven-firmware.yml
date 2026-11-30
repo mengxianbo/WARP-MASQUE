@@ -31,7 +31,7 @@ jobs:
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
 
   native-package:
-    name: ${E("matrix.firmware.name")} / ${E("matrix.arch.name")}
+    name: ${{ matrix.firmware.name }} / ${{ matrix.arch.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -68,19 +68,19 @@ jobs:
 
       - name: Clone firmware build source
         env:
-          BUILD_REPO: ${E("matrix.firmware.build_repo || matrix.firmware.repo")}
-          BUILD_BRANCH: ${E("matrix.firmware.build_branch || matrix.firmware.branch")}
+          BUILD_REPO: ${{ matrix.firmware.build_repo || matrix.firmware.repo }}
+          BUILD_BRANCH: ${{ matrix.firmware.build_branch || matrix.firmware.branch }}
         run: |
           set -euxo pipefail
           git clone --depth 1 --branch "$BUILD_BRANCH" "https://github.com/$BUILD_REPO.git" buildroot
           git -C buildroot rev-parse HEAD | tee firmware-source-commit.txt
-          echo "Firmware profile repository: ${E("matrix.firmware.repo")}"
+          echo "Firmware profile repository: ${{ matrix.firmware.repo }}"
 
       - name: Build static usque binary for target architecture
         env:
           GOOS: linux
-          GOARCH: ${E("matrix.arch.goarch")}
-          GOARM: ${E("matrix.arch.goarm")}
+          GOARCH: ${{ matrix.arch.goarch }}
+          GOARM: ${{ matrix.arch.goarm }}
           CGO_ENABLED: '0'
         run: |
           set -euxo pipefail
@@ -88,13 +88,13 @@ jobs:
           cd usque-src
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${E("matrix.arch.elf_machine")}'
+          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
 
       - name: Prepare native package in firmware buildroot
         env:
-          BOARD: ${E("matrix.arch.board")}
-          SUBTARGET: ${E("matrix.arch.subtarget")}
-          ARCH_NAME: ${E("matrix.arch.name")}
+          BOARD: ${{ matrix.arch.board }}
+          SUBTARGET: ${{ matrix.arch.subtarget }}
+          ARCH_NAME: ${{ matrix.arch.name }}
         run: |
           set -euxo pipefail
           cd buildroot
@@ -143,15 +143,15 @@ jobs:
           if grep -q '^CONFIG_USE_APK=y' .config; then EXT=apk; else EXT=ipk; fi
           PACKAGE="$(find bin/packages -type f -name "warp-masque_*.$EXT" -print -quit)"
           test -n "$PACKAGE"
-          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-${E("matrix.arch.slug")}-${E("matrix.firmware.slug")}.$EXT"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch.slug }}-${{ matrix.firmware.slug }}.$EXT"
           {
-            echo "Firmware: ${E("matrix.firmware.name")}"
-            echo "Firmware profile repository: ${E("matrix.firmware.repo")}"
-            echo "Build source: ${E("matrix.firmware.build_repo || matrix.firmware.repo")}"
-            echo "Build branch: ${E("matrix.firmware.build_branch || matrix.firmware.branch")}"
+            echo "Firmware: ${{ matrix.firmware.name }}"
+            echo "Firmware profile repository: ${{ matrix.firmware.repo }}"
+            echo "Build source: ${{ matrix.firmware.build_repo || matrix.firmware.repo }}"
+            echo "Build branch: ${{ matrix.firmware.build_branch || matrix.firmware.branch }}"
             echo "Build source commit: $(git rev-parse HEAD)"
-            echo "Target: ${E("matrix.arch.board")}/${E("matrix.arch.subtarget")}"
-            echo "Architecture: ${E("matrix.arch.name")}"
+            echo "Target: ${{ matrix.arch.board }}/${{ matrix.arch.subtarget }}"
+            echo "Architecture: ${{ matrix.arch.name }}"
             echo "Package manager: $EXT"
             echo "Native package: $(basename "$PACKAGE")"
           } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
@@ -179,7 +179,7 @@ jobs:
             tar -xOzf "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
           fi
           test -x /tmp/warp-masque-data/usr/bin/usque
-          readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${E("matrix.arch.elf_machine")}'
+          readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
           test -s /tmp/warp-masque-data/etc/config/warp-masque
           test -x /tmp/warp-masque-data/etc/init.d/warp-masque
           test -x /tmp/warp-masque-data/usr/libexec/warp-masque
@@ -189,7 +189,7 @@ jobs:
       - name: Upload firmware and architecture package
         uses: actions/upload-artifact@v4
         with:
-          name: warp-masque-${E("matrix.firmware.slug")}-${E("matrix.arch.slug")}
+          name: warp-masque-${{ matrix.firmware.slug }}-${{ matrix.arch.slug }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
