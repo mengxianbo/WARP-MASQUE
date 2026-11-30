@@ -5,6 +5,7 @@ on:
     workflows:
       - Build WARP-MASQUE ARM packages
       - Seven-firmware native package build gate
+      - Lint GitHub workflows and installer
     types: [completed]
 
 permissions:
