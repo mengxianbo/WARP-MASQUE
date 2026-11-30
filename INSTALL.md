@@ -3,7 +3,26 @@
 仓库：<https://github.com/mengxianbo/WARP-MASQUE>
 正式版：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
 
-## 1. 安装前识别设备（必须先执行）
+## 1. 一键自动识别、下载、校验并安装（推荐）
+
+如果希望路由器自己选择兼容版本，不必手动查文件名，SSH 执行：
+
+```sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+sh /tmp/warp-masque-install.sh
+```
+
+脚本固定使用 v1.2.0 Release，自动识别：
+- `/etc/openwrt_release` 中的 `DISTRIB_TARGET`（必须精确匹配 target/subtarget）；
+- `uname -m` 返回的 CPU 架构，交叉或冲突时拒绝安装；
+- 系统实际可用的包管理器：`opkg` 对应 IPK，`apk` 对应 APK v3；
+- Release 中匹配文件的 SHA256，校验不通过就停止。
+
+支持 target：`x86/64`、`armsr/armv8`、`bcm27xx/bcm2712`、`rockchip/armv8`、`mediatek/filogic`、`mediatek/mt7622`、`armsr/armv7`、`bcm27xx/bcm2710`、`sunxi/cortexa7`、`mediatek/mt7629`、`ipq40xx/generic`。未列入清单的 target、ARMv5/ARMv6、无法识别的包管理器均会安全退出。
+
+脚本会执行包安装，但**不会自动注册 WARP、接受服务条款、启动代理或修改 PassWall/默认路由**。首次注册仍须用户进入 LuCI 主动确认。
+
+## 2. 手动识别设备（自动脚本不适用时）
 
 SSH 登录 OpenWrt：
 
