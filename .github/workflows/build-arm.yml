@@ -155,10 +155,10 @@ jobs:
             ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -F 'usr/bin/usque'
             ar p "$PACKAGE" control.tar.gz | tar -xOzf - control | grep -q '^Architecture: '
           else
-            # APK v3 is a gzip-compressed tar archive with .PKGINFO and data.tar.gz.
-            tar -tzf "$PACKAGE" | grep -Fx '.PKGINFO'
-            tar -tzf "$PACKAGE" | grep -Fx 'data.tar.gz'
-            tar -xOzf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+            # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
+            tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
+            tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
+            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
           fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
