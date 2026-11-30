@@ -167,10 +167,14 @@ jobs:
               tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
             fi
           else
-            # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
-            tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
-            tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
-            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+            # OpenWrt 25.12 APK v3 is an ADB container, not a tar archive.
+            APK_TOOL="$OPENWRT_SDK/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            rm -rf extracted-apk
+            mkdir -p extracted-apk
+            "$APK_TOOL" extract --allow-untrusted --destination "$PWD/extracted-apk" "$PACKAGE"
+            test -x extracted-apk/usr/bin/usque
+            readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
           fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
