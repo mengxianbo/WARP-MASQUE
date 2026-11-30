@@ -180,11 +180,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-              ar p "$PACKAGE" control.tar.gz | tar -xOzf - --wildcards '*/control' | grep -q '^Architecture: '
+              ar p "$PACKAGE" control.tar.gz | tar -xOzf - | grep -q '^Architecture: '
             else
               gzip -t "$PACKAGE"
               MEMBERS="$(tar -tzf "$PACKAGE")"
-              DEBIAN_MEMBER="$(printf '%s\\n' "$MEMBERS" | grep -E '(^|/)debian-binary
+              DEBIAN_MEMBER="$(printf '%s\n' "$MEMBERS" | grep -E '(^|/)debian-binary
             # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
@@ -198,7 +198,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
  | head -n 1)"
-              CONTROL_MEMBER="$(printf '%s\\n' "$MEMBERS" | grep -E '(^|/)control.tar.gz
+              CONTROL_MEMBER="$(printf '%s\n' "$MEMBERS" | grep -E '(^|/)control.tar.gz
             # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
@@ -212,7 +212,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
  | head -n 1)"
-              DATA_MEMBER="$(printf '%s\\n' "$MEMBERS" | grep -E '(^|/)data.tar.gz
+              DATA_MEMBER="$(printf '%s\n' "$MEMBERS" | grep -E '(^|/)data.tar.gz
             # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
@@ -242,7 +242,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - --wildcards '*/control' | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
               tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque
             # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
