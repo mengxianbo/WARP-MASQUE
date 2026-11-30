@@ -138,6 +138,16 @@ jobs:
           # and target toolchain before compiling an out-of-tree package.
           make -j2 tools/install
           make -j2 toolchain/install
+          # This is a userspace LuCI/proxy package build, not a full firmware image.
+          # Do not let default device profiles pull unrelated kernel-module builds
+          # (for example LEDE's mdio_devres.ko) into this package-only CI job.
+          sed -i -E 's/^CONFIG_ALL_KMODS=y$/# CONFIG_ALL_KMODS is not set/' .config
+          sed -i -E 's/^CONFIG_PACKAGE_(kmod-[A-Za-z0-9_.+-]+)=(m|y)$/# CONFIG_PACKAGE_\\1 is not set/' .config
+          if grep -q '^CONFIG_PACKAGE_kmod-' .config; then
+            echo "Kernel module package selections remain enabled; refusing a non-isolated package build."
+            grep '^CONFIG_PACKAGE_kmod-' .config
+            exit 1
+          fi
           if [ "$ARCH_NAME" = x86_64 ]; then
             grep -q '^CONFIG_TARGET_x86=y' .config
             grep -q '^CONFIG_TARGET_x86_64=y' .config
