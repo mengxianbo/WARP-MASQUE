@@ -59,6 +59,7 @@ jobs:
               'RELEASE-PLAN-v1.3.0.md',
               'scripts/install-auto.sh',
               '.github/workflows/auto-recovery.yml',
+              '.github/workflows/lint.yml',
               '.github/workflows/release-v1.3.0.yml'
             ]);
             for (const name of expected) {
