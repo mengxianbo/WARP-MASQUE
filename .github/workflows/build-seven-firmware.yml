@@ -222,7 +222,7 @@ jobs:
           done < <(find release-staging -type f -name SHA256SUMS.txt | sort)
           find release-staging -type f -name 'warp-masque-*' | sort > UNIFIED-PACKAGE-LIST.txt
           find release-staging -type f -name BUILD-METADATA.txt | sort | while read -r f; do cat "$f"; done > UNIFIED-BUILD-METADATA.txt
-          sha256sum $(cat UNIFIED-PACKAGE-LIST.txt) > UNIFIED-SHA256SUMS.txt
+          xargs -d '\n' sha256sum < UNIFIED-PACKAGE-LIST.txt > UNIFIED-SHA256SUMS.txt
           echo "All seven firmware profiles and all three architecture targets passed."
           cat UNIFIED-PACKAGE-LIST.txt
 
