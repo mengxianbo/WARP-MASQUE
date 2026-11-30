@@ -28,7 +28,7 @@ for MODEL_FILE in /tmp/sysinfo/model /proc/device-tree/model /sys/firmware/devic
 done
 BOARD_NAME=""
 [ ! -r /tmp/sysinfo/board_name ] || BOARD_NAME="$(cat /tmp/sysinfo/board_name 2>/dev/null || true)"
-[ -n "$DEVICE_MODEL" ] || DEVICE_MODEL="\${BOARD_NAME:-未知设备}"
+[ -n "$DEVICE_MODEL" ] || DEVICE_MODEL="${BOARD_NAME:-未知设备}"
 
 case "$MACHINE" in
   x86_64|amd64) ARCH_SLUG="x86_64" ;;
