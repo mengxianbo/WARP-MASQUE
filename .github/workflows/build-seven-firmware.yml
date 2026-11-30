@@ -194,7 +194,10 @@ jobs:
             # APK v3 outer container is an uncompressed tar; payload remains gzip-compressed.
             tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
             tar -tf "$PACKAGE" | grep -Fx data.tar.gz
-            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^pkgname = warp-masque
+            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^pkgname = warp-masque$'
+            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
+            tar -xOf "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
+          fi
           test -x /tmp/warp-masque-data/usr/bin/usque
           readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
           test -s /tmp/warp-masque-data/etc/config/warp-masque
