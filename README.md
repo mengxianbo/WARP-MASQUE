@@ -1,6 +1,13 @@
 # WARP-MASQUE for OpenWrt
 
-**Cloudflare WARP MASQUE 本机代理插件｜中文版**
+<escape>**当前唯一默认安装版本：WARP-MASQUE 1.2.0 多架构统一正式版**</escape>
+
+从现在起，项目安装说明和推荐安装命令固定使用 **v1.2.0**，不使用尚未正式发布的 v1.3.0，也不使用会随最新 Release 变化的通用 `releases/latest/download` 地址。请先识别设备的 target/subtarget、CPU 架构和包管理器，再从固定的 v1.2.0 Release 下载匹配资产。
+
+- **正式版下载：** <https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
+- **完整安装、升级、卸载命令：** [INSTALL.md](INSTALL.md)
+- **ARM64 / ARMv7 文件选择：** [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md)
+
 
 本项目基于上游 [Diniboy1123/usque](https://github.com/Diniboy1123/usque) v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE SOCKS5 和 HTTP CONNECT 代理，并提供中文 LuCI 管理页面。
 
@@ -21,7 +28,7 @@
 | 项目 | 当前构建目标/状态 |
 |---|---|
 | 软件包版本 | 1.2.0-1 |
-| OpenWrt 架构 | x86_64 |
+| OpenWrt 架构 | x86_64、ARM64、ARMv7（具体 target 见安装文档） |
 | 软件包格式 | IPK（opkg）+ APK v3（OpenWrt 25.12 apk-tools 3.x） |
 | WARP 客户端 | usque v1.5.0 |
 | LuCI | 中文管理页，含注册、启动、停止操作 |
@@ -32,7 +39,7 @@
 | PassWall 外层连接绕行 | 尚未完成验证 |
 | TUN / 默认路由接管 | 不使用 |
 
-**兼容性提示：** 多架构统一正式版提供 x86_64、ARM64、ARMv7 32 位软件包。OpenWrt 24.10.8 使用 IPK/opkg；OpenWrt 25.12.6 使用 APK v3/apk-tools。必须严格匹配 target/subtarget、CPU 架构和包管理器；IPK 与 APK 不能互相改名或混装。ARMv5/ARMv6 不在支持范围。
+**兼容性提示：** v1.2.0 多架构统一正式版提供 x86_64、ARM64、ARMv7 32 位软件包。OpenWrt 24.10.8 使用 IPK/opkg；OpenWrt 25.12.6 使用 APK v3/apk-tools。必须严格匹配 target/subtarget、CPU 架构和包管理器；IPK 与 APK 不能互相改名或混装。ARMv5/ARMv6 不在支持范围。
 
 **ARM 扩展：** ARM64 与 ARMv7 的 20 个 SDK 构建任务已全部成功。统一正式版将原有 x86_64 包与 ARM64/ARMv7 的 IPK、APK v3 一并提供。该结果证明对应 SDK 构建和包文件检查通过，不代表所有实体路由器已完成安装、升级、卸载及代理实测。完整目标表、安装和卸载命令见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md) 与 [INSTALL.md](INSTALL.md)。
 
@@ -49,14 +56,15 @@ sh /tmp/warp-masque-compat-preflight.sh
 
 预检通过只代表识别到 x86_64 和包管理器，不代表软件包兼容。请勿将当前 Release 的 IPK/APK 直接用于尚未验证的衍生固件。
 
-## 三、下载
+## 三、下载（固定使用 v1.2.0）
 
-- GitHub Releases：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
-- OpenWrt 24.10 及更早（opkg）IPK：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.ipk>
-- OpenWrt 25.12.x（apk-tools 3.x）APK v3：<https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.apk>
-- 详细安装命令：见仓库根目录 [INSTALL.md](INSTALL.md)。
+- **唯一默认正式版：** <https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
+- **x86_64 / IPK（opkg）：** <https://github.com/mengxianbo/WARP-MASQUE/releases/download/v1.2.0/warp-masque_1.2.0-1_x86_64.ipk>
+- **x86_64 / APK v3（apk-tools）：** <https://github.com/mengxianbo/WARP-MASQUE/releases/download/v1.2.0/warp-masque_1.2.0-1_x86_64.apk>
+- **ARM64、ARMv7：** 按 target/subtarget 从上述固定 Release 选择对应文件，详见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md)。
+- **SHA256：** 下载同一 Release 的 `SHA256SUMS.txt` 并在安装前校验。
 
-如果最新构建尚未发布，请进入 Releases 页面选择最新成功构建；也可以在 Actions 页面下载构建产物：<https://github.com/mengxianbo/WARP-MASQUE/actions>。
+后续安装命令一律以 v1.2.0 为默认版本。不要把 `releases/latest/download` 当作固定版本地址；只有明确决定切换正式版本并完成验收后，才更新默认安装入口。
 
 ## 四、安装前检查
 
@@ -83,7 +91,7 @@ sh /tmp/warp-masque-compat-preflight.sh
 ### 方法 A：SSH 下载并安装
 
     cd /tmp
-    wget -O warp-masque_1.2.0-1_x86_64.ipk https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.ipk
+    wget -O warp-masque_1.2.0-1_x86_64.ipk https://github.com/mengxianbo/WARP-MASQUE/releases/download/v1.2.0/warp-masque_1.2.0-1_x86_64.ipk
     opkg update
     opkg install ca-bundle
     opkg install luci-base
@@ -94,7 +102,7 @@ sh /tmp/warp-masque-compat-preflight.sh
 ### OpenWrt 25.12.x：APK v3（apk-tools 3.x）
 
     cd /tmp
-    wget -O warp-masque_1.2.0-1_x86_64.apk https://github.com/mengxianbo/WARP-MASQUE/releases/latest/download/warp-masque_1.2.0-1_x86_64.apk
+    wget -O warp-masque_1.2.0-1_x86_64.apk https://github.com/mengxianbo/WARP-MASQUE/releases/download/v1.2.0/warp-masque_1.2.0-1_x86_64.apk
     apk update
     apk add --allow-untrusted ./warp-masque_1.2.0-1_x86_64.apk
 
