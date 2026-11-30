@@ -1,8 +1,9 @@
 #!/bin/sh
-# WARP-MASQUE v1.2.0 automatic compatible-package installer
+# WARP-MASQUE v1.3.0 safe automatic installer
+# Supports the official OpenWrt target-specific packages and the seven-firmware matrix assets.
 set -eu
 
-RELEASE="v1.2.0"
+RELEASE="v1.3.0"
 BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/${RELEASE}"
 TMP="/tmp/warp-masque-install"
 mkdir -p "$TMP"
@@ -10,66 +11,128 @@ mkdir -p "$TMP"
 fail() { echo "错误：$*" >&2; exit 1; }
 command -v wget >/dev/null 2>&1 || fail "缺少 wget，请先安装 wget-ssl 或提供 wget。"
 command -v sha256sum >/dev/null 2>&1 || fail "缺少 sha256sum，无法校验安装包；为安全起见停止安装。"
-
 [ -r /etc/openwrt_release ] || fail "未检测到 /etc/openwrt_release；本脚本只适用于 OpenWrt 系列固件。"
-. /etc/openwrt_release
 
+. /etc/openwrt_release
 TARGET="${DISTRIB_TARGET:-}"
-[ -n "$TARGET" ] || fail "无法读取 DISTRIB_TARGET。请运行 ubus call system board 并人工核对。"
 MACHINE="$(uname -m 2>/dev/null || true)"
 [ -n "$MACHINE" ] || fail "无法识别 CPU 架构。"
 
-case "$TARGET" in
-  x86/64|x86_64) ASSET="warp-masque_1.2.0-1_x86_64" ;;
-  armsr/armv8) ASSET="warp-masque-arm64-armsr-armv8" ;;
-  bcm27xx/bcm2712) ASSET="warp-masque-arm64-bcm27xx-bcm2712" ;;
-  rockchip/armv8) ASSET="warp-masque-arm64-rockchip-armv8" ;;
-  mediatek/filogic) ASSET="warp-masque-arm64-mediatek-filogic" ;;
-  mediatek/mt7622) ASSET="warp-masque-arm64-mediatek-mt7622" ;;
-  armsr/armv7) ASSET="warp-masque-arm32-armsr-armv7" ;;
-  bcm27xx/bcm2710) ASSET="warp-masque-arm32-bcm27xx-bcm2710" ;;
-  sunxi/cortexa7) ASSET="warp-masque-arm32-sunxi-cortexa7" ;;
-  mediatek/mt7629) ASSET="warp-masque-arm32-mediatek-mt7629" ;;
-  ipq40xx/generic) ASSET="warp-masque-arm32-ipq40xx-generic" ;;
-  *) fail "当前 target '$TARGET' 不在 v1.2.0 已构建目标清单中；不会猜测或安装近似架构包。" ;;
+case "$MACHINE" in
+  x86_64|amd64) ARCH_SLUG="x86_64" ;;
+  aarch64|arm64) ARCH_SLUG="arm64" ;;
+  armv7l|armv7*) ARCH_SLUG="arm32" ;;
+  *) fail "不支持 CPU 架构 '$MACHINE'；本版本只提供 x86_64、ARM64、ARMv7。"
 esac
 
-case "$ASSET" in
-  warp-masque_1.2.0-1_x86_64)
-    case "$MACHINE" in x86_64|amd64) ;; *) fail "固件 target 是 x86/64，但 uname -m='$MACHINE'，架构信息冲突。" ;; esac
-    ;;
-  *arm64*)
-    case "$MACHINE" in aarch64|arm64) ;; *) fail "target 指向 ARM64，但 uname -m='$MACHINE'，架构信息冲突。" ;; esac
-    ;;
-  *arm32*)
-    case "$MACHINE" in armv7l|armv7*) ;; *) fail "target 指向 ARMv7，但 uname -m='$MACHINE'；本包不支持 ARMv5/ARMv6。" ;; esac
-    ;;
-esac
-
-# Prefer the package manager that actually owns this firmware's package database.
-if command -v apk >/dev/null 2>&1 && { [ -d /etc/apk ] || ! command -v opkg >/dev/null 2>&1; }; then
-  FORMAT="apk"
-  PM="apk"
-elif command -v opkg >/dev/null 2>&1; then
-  FORMAT="ipk"
-  PM="opkg"
-else
-  fail "未找到可用的 opkg 或 apk 包管理器。"
+# An explicit override is available for derivatives that identify themselves as OpenWrt.
+FIRMWARE="${WARP_MASQUE_FIRMWARE:-}"
+if [ -z "$FIRMWARE" ]; then
+  ID_TEXT="$(printf '%s %s %s' "${DISTRIB_ID:-}" "${DISTRIB_DESCRIPTION:-}" "${DISTRIB_REVISION:-}" | tr '[:upper:]' '[:lower:]')"
+  case "$ID_TEXT" in
+    *immortalwrt*) FIRMWARE="immortalwrt" ;;
+    *istoreos*) FIRMWARE="istoreos" ;;
+    *lede*) FIRMWARE="lede" ;;
+    *kwrt*) FIRMWARE="kwrt" ;;
+    *x-wrt*|*xwrt*) FIRMWARE="x-wrt" ;;
+    *openwrt*) FIRMWARE="openwrt" ;;
+    *) fail "无法可靠识别固件来源。请设置 WARP_MASQUE_FIRMWARE=openwrt|immortalwrt|lede|istoreos|kwrt|x-wrt 后重试。" ;;
+  esac
 fi
 
+case "$FIRMWARE" in
+  openwrt)
+    case "${DISTRIB_RELEASE:-}" in
+      24.10*) FORMAT="ipk"; PM="opkg" ;;
+      25.12*) FORMAT="apk"; PM="apk" ;;
+      *) fail "官方 OpenWrt 仅对 24.10.x/IPK 和 25.12.x/APK 构建了本版安装包；当前版本为 '${DISTRIB_RELEASE:-unknown}'。" ;;
+    esac
+    [ -n "$TARGET" ] || fail "无法读取 DISTRIB_TARGET。"
+    case "$TARGET" in
+      x86/64|x86_64)
+        [ "$ARCH_SLUG" = "x86_64" ] || fail "固件 target 是 x86/64，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque_1.3.0-1_x86_64"
+        ;;
+      armsr/armv8)
+        [ "$ARCH_SLUG" = "arm64" ] || fail "固件 target 是 armsr/armv8，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm64-armsr-armv8"
+        ;;
+      bcm27xx/bcm2712)
+        [ "$ARCH_SLUG" = "arm64" ] || fail "固件 target 是 bcm27xx/bcm2712，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm64-bcm27xx-bcm2712"
+        ;;
+      rockchip/armv8)
+        [ "$ARCH_SLUG" = "arm64" ] || fail "固件 target 是 rockchip/armv8，但 CPU 架构为 $MACHINE."
+        ASSET="warp-masque-arm64-rockchip-armv8"
+        ;;
+      mediatek/filogic)
+        [ "$ARCH_SLUG" = "arm64" ] || fail "固件 target 是 mediatek/filogic，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm64-mediatek-filogic"
+        ;;
+      mediatek/mt7622)
+        [ "$ARCH_SLUG" = "arm64" ] || fail "固件 target 是 mediatek/mt7622，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm64-mediatek-mt7622"
+        ;;
+      armsr/armv7)
+        [ "$ARCH_SLUG" = "arm32" ] || fail "固件 target 是 armsr/armv7，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm32-armsr-armv7"
+        ;;
+      bcm27xx/bcm2710)
+        [ "$ARCH_SLUG" = "arm32" ] || fail "固件 target 是 bcm27xx/bcm2710，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm32-bcm27xx-bcm2710"
+        ;;
+      sunxi/cortexa7)
+        [ "$ARCH_SLUG" = "arm32" ] || fail "固件 target 是 sunxi/cortexa7，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm32-sunxi-cortexa7"
+        ;;
+      mediatek/mt7629)
+        [ "$ARCH_SLUG" = "arm32" ] || fail "固件 target 是 mediatek/mt7629，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm32-mediatek-mt7629"
+        ;;
+      ipq40xx/generic)
+        [ "$ARCH_SLUG" = "arm32" ] || fail "固件 target 是 ipq40xx/generic，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque-arm32-ipq40xx-generic"
+        ;;
+      *) fail "官方 OpenWrt target '$TARGET' 不在 v1.3.0 已构建清单中；不会猜测近似包。" ;;
+    esac
+    ;;
+  immortalwrt|lede|istoreos|kwrt|x-wrt)
+    case "$FIRMWARE" in
+      immortalwrt) FIRMWARE_SLUG="immortalwrt" ;;
+      lede) FIRMWARE_SLUG="lede" ;;
+      istoreos) FIRMWARE_SLUG="istoreos" ;;
+      kwrt) FIRMWARE_SLUG="kwrt" ;;
+      x-wrt) FIRMWARE_SLUG="x-wrt" ;;
+    esac
+    if command -v apk >/dev/null 2>&1 && { [ -d /etc/apk ] || ! command -v opkg >/dev/null 2>&1; }; then
+      FORMAT="apk"; PM="apk"
+    elif command -v opkg >/dev/null 2>&1; then
+      FORMAT="ipk"; PM="opkg"
+    else
+      fail "没有找到可用的 apk 或 opkg 包管理器。"
+    fi
+    ASSET="warp-masque-${ARCH_SLUG}-${FIRMWARE_SLUG}"
+    ;;
+  *)
+    fail "未知固件标识 '$FIRMWARE'。"
+    ;;
+esac
+
+command -v "$PM" >/dev/null 2>&1 || fail "固件识别为 $FIRMWARE，但缺少对应包管理器 $PM。"
 FILE="${ASSET}.${FORMAT}"
+
 echo "设备识别结果："
-echo "  固件：${DISTRIB_ID:-OpenWrt} ${DISTRIB_RELEASE:-unknown}"
-echo "  target/subtarget：$TARGET"
+echo "  固件：${DISTRIB_ID:-unknown} ${DISTRIB_RELEASE:-unknown} ($FIRMWARE)"
+echo "  target/subtarget：${TARGET:-由七固件架构矩阵匹配}"
 echo "  CPU：$MACHINE"
 echo "  包管理器：$PM"
 echo "  固定正式版：$RELEASE"
 echo "  匹配安装包：$FILE"
 echo
-echo "注意：只按 v1.2.0 固定 Release 下载；若校验或安装失败，将停止，不会回退到其他版本。"
+echo "说明：脚本只按 v1.3.0 正式版下载，不会猜测其他 target，也不会自动注册设备或启动代理。"
 
 cd "$TMP"
-wget -O "$FILE" "$BASE/$FILE" || fail "下载软件包失败，请检查 GitHub 网络连接。"
+wget -O "$FILE" "$BASE/$FILE" || fail "下载软件包失败，请检查 GitHub 网络连接或固件/架构选择。"
 wget -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载 SHA256SUMS.txt 失败。"
 EXPECTED="$(awk -v f="$FILE" '$2==f || $2=="*"f {print $1; exit}' SHA256SUMS.txt)"
 [ -n "$EXPECTED" ] || fail "SHA256SUMS.txt 中没有 $FILE 对应的校验值。"
