@@ -64,8 +64,7 @@ jobs:
                 repo,
                 title,
                 body,
-                labels: ['build', 'automated-recovery']
-              });
+                });
             } else {
               await github.rest.issues.createComment({
                 owner,
