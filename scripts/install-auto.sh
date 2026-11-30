@@ -25,18 +25,38 @@ case "$MACHINE" in
   *) fail "不支持 CPU 架构 '$MACHINE'；本版本只提供 x86_64、ARM64、ARMv7。"
 esac
 
-# An explicit override is available for derivatives that identify themselves as OpenWrt.
+# Detect firmware from both OpenWrt metadata and standard os-release fields.
+# Derivatives often omit DISTRIB_ID or put their brand only in PRETTY_NAME/ID_LIKE.
 FIRMWARE="$(printf '%s' "${WARP_MASQUE_FIRMWARE:-}" | tr '[:upper:]' '[:lower:]')"
 if [ -z "$FIRMWARE" ]; then
-  ID_TEXT="$(printf '%s %s %s' "${DISTRIB_ID:-}" "${DISTRIB_DESCRIPTION:-}" "${DISTRIB_REVISION:-}" | tr '[:upper:]' '[:lower:]')"
+  OS_ID=""
+  OS_ID_LIKE=""
+  OS_PRETTY=""
+  if [ -r /etc/os-release ]; then
+    . /etc/os-release
+    OS_ID="${ID:-}"
+    OS_ID_LIKE="${ID_LIKE:-}"
+    OS_PRETTY="${PRETTY_NAME:-}"
+  fi
+  ID_TEXT="$(printf '%s %s %s %s %s %s %s' \
+    "${DISTRIB_ID:-}" "${DISTRIB_DESCRIPTION:-}" "${DISTRIB_REVISION:-}" \
+    "${DISTRIB_CODENAME:-}" "$OS_ID" "$OS_ID_LIKE" "$OS_PRETTY" | tr '[:upper:]' '[:lower:]')"
   case "$ID_TEXT" in
     *immortalwrt*) FIRMWARE="immortalwrt" ;;
-    *istoreos*) FIRMWARE="istoreos" ;;
+    *istoreos*|*istore*) FIRMWARE="istoreos" ;;
     *lede*) FIRMWARE="lede" ;;
     *kwrt*) FIRMWARE="kwrt" ;;
     *x-wrt*|*xwrt*) FIRMWARE="x-wrt" ;;
     *openwrt*) FIRMWARE="openwrt" ;;
-    *) fail "无法可靠识别固件来源。请设置 WARP_MASQUE_FIRMWARE=openwrt|immortalwrt|lede|istoreos|kwrt|x-wrt 后重试。" ;;
+    *)
+      # A valid OpenWrt release file plus a supported package manager is
+      # sufficient to identify an OpenWrt-compatible system when branding is absent.
+      if [ -r /etc/openwrt_release ] && { command -v opkg >/dev/null 2>&1 || command -v apk >/dev/null 2>&1; }; then
+        FIRMWARE="openwrt"
+      else
+        fail "无法识别固件类型。已检测 CPU=$MACHINE、ID='${DISTRIB_ID:-unknown}'、OS_ID='${OS_ID:-unknown}'；请检查 /etc/openwrt_release 和 /etc/os-release。"
+      fi
+      ;;
   esac
 fi
 
