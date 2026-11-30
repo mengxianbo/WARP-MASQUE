@@ -19,7 +19,7 @@ on:
       - '.github/workflows/build-arm.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: warp-masque-arm-${{ github.ref }}
@@ -33,6 +33,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # x86_64 official OpenWrt targets
+          - { arch: x86_64, target: x86/64, target_slug: x86-64, goarch: amd64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: x86_64, target: x86/64, target_slug: x86-64, goarch: amd64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
           # ARM64 targets
           - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
           - { arch: arm64, target: bcm27xx/bcm2712, target_slug: bcm27xx-bcm2712, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
@@ -67,7 +70,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y zstd build-essential libncurses-dev gawk gettext unzip file python3 rsync
-      - name: Build usque for selected ARM ABI
+      - name: Build usque for selected target architecture
         env:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
@@ -79,7 +82,11 @@ jobs:
           cd upstream
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+          if [ '${{ matrix.arch }}' = x86_64 ]; then
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
+          else
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+          fi
       - name: Download and verify official OpenWrt SDK
         env:
           SDK_VERSION: ${{ matrix.sdk_version }}
@@ -130,17 +137,40 @@ jobs:
           test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
           cd "$GITHUB_WORKSPACE/dist"
-          sha256sum *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
       - name: Verify package and checksum
         run: |
           set -euxo pipefail
           cd dist
+          PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
-          test -s "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          test -s "$PACKAGE"
           if [ '${{ matrix.ext }}' = ipk ]; then
-            tar -tzf "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.ipk" | grep -E 'control|data'
+            # Accept both ar-based and gzip-tar IPK containers.
+            if ar t "$PACKAGE" >/dev/null 2>&1; then
+              ar t "$PACKAGE" | grep -Fx 'debian-binary'
+              ar t "$PACKAGE" | grep -Fx 'control.tar.gz'
+              ar t "$PACKAGE" | grep -Fx 'data.tar.gz'
+              test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
+              ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
+              ar p "$PACKAGE" control.tar.gz | tar -xOzf - | grep -q '^Architecture: '
+              ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+            else
+              gzip -t "$PACKAGE"
+              tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
+              CONTROL_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)control.tar.gz$' | head -n 1)"
+              DATA_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)data.tar.gz$' | head -n 1)"
+              test "$(tar -xzOf "$PACKAGE" "$(tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$' | head -n 1)")" = "2.0"
+              test -n "$CONTROL_MEMBER" && test -n "$DATA_MEMBER"
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -tzf - | grep -E '(^|/)control$'
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+            fi
           else
-            file "warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.apk"
+            # APK v3 is an uncompressed tar container; data.tar.gz is nested inside it.
+            tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
+            tar -tf "$PACKAGE" | grep -Fx 'data.tar.gz'
+            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
           fi
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
@@ -149,75 +179,3 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
-
-  publish-unified-release:
-    name: Publish unified x86_64 + ARM release
-    needs: build-arm
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Checkout documentation
-        uses: actions/checkout@v4
-      - name: Download all verified ARM artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: warp-masque-*
-          path: dist
-          merge-multiple: true
-      - name: Add existing x86_64 formal assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euxo pipefail
-          gh release download build-31 --repo "$GITHUB_REPOSITORY" --dir dist \
-            --pattern 'warp-masque_1.2.0-1_x86_64.apk' \
-            --pattern 'warp-masque_1.2.0-1_x86_64.ipk'
-          test -s dist/warp-masque_1.2.0-1_x86_64.apk
-          test -s dist/warp-masque_1.2.0-1_x86_64.ipk
-      - name: Verify unified package inventory and checksums
-        run: |
-          set -euxo pipefail
-          test "$(find dist -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)" -eq 22
-          cd dist
-          sha256sum *.ipk *.apk > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          cd ..
-          cp README.md dist/README.md
-          cp INSTALL.md dist/INSTALL.md
-          cp ARM-COMPATIBILITY.md dist/ARM-COMPATIBILITY.md
-      - name: Publish unified formal Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.2.0
-          name: WARP-MASQUE 1.2.0 多架构统一正式版
-          target_commitish: main
-          draft: false
-          prerelease: false
-          generate_release_notes: true
-          body: |
-            ## WARP-MASQUE 1.2.0 多架构统一正式版
-
-            本版保留 build-31 中原有 x86_64 IPK/APK 正式资产，并增加经 GitHub Actions 构建、SDK 校验、SHA256 校验和归档的 ARM64 / ARMv7 资产。
-
-            ### 支持范围
-            - x86_64：沿用既有正式包。
-            - ARM64：armsr/armv8、bcm27xx/bcm2712、rockchip/armv8、mediatek/filogic、mediatek/mt7622。
-            - ARMv7 32 位：armsr/armv7、bcm27xx/bcm2710、sunxi/cortexa7、mediatek/mt7629、ipq40xx/generic。
-            - OpenWrt 24.10.8 使用 IPK；OpenWrt 25.12.6 使用 APK v3。
-            - APK 是 OpenWrt 系统软件包，不是 Android APK。
-
-            ### 安装、升级与卸载
-            请按设备 target/subtarget 和系统包管理器选择唯一匹配的文件。完整命令见本 Release 附带的 INSTALL.md 与 ARM-COMPATIBILITY.md。
-
-            ### 重要限制
-            本轮完成的是对应 SDK 的交叉构建与包文件校验，不代表所有实体设备均已完成安装、升级、卸载及代理连通性实测。ARMv5/ARMv6 不在支持范围。请勿跨 target 安装。
-          files: |
-            dist/*.ipk
-            dist/*.apk
-            dist/SHA256SUMS.txt
-            dist/README.md
-            dist/INSTALL.md
-            dist/ARM-COMPATIBILITY.md

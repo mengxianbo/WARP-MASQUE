@@ -1,7 +1,8 @@
+# Native per-firmware package build; package format is selected by each firmware buildroot.
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
-PKG_VERSION:=1.2.0
+PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk
