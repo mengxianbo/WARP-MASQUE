@@ -4,6 +4,17 @@
 
 <https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.2.0>
 
+## 一键自动安装（推荐）
+
+在路由器 SSH 执行以下命令，自动识别 target/subtarget、CPU 架构和包管理器，下载 v1.2.0 对应包并校验 SHA256：
+
+```sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+sh /tmp/warp-masque-install.sh
+```
+
+无法精确匹配目标或校验失败时会停止，不会安装相近 target 的包。脚本只安装软件包，不自动注册设备或启动代理。
+
 ## 1. ARM 构建矩阵
 
 | 架构 | OpenWrt target/subtarget | 24.10.8 | 25.12.6 |
