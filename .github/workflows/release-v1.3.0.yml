@@ -112,6 +112,30 @@ jobs:
           test -s release-assets/warp-masque-x86_64-x86-64.ipk
           test -s release-assets/warp-masque-x86_64-x86-64.apk
 
+          # Explicitly require every official target-specific SDK package.
+          for stem in \
+            warp-masque-arm64-armsr-armv8 \
+            warp-masque-arm64-bcm27xx-bcm2712 \
+            warp-masque-arm64-rockchip-armv8 \
+            warp-masque-arm64-mediatek-filogic \
+            warp-masque-arm64-mediatek-mt7622 \
+            warp-masque-arm32-armsr-armv7 \
+            warp-masque-arm32-bcm27xx-bcm2710 \
+            warp-masque-arm32-sunxi-cortexa7 \
+            warp-masque-arm32-mediatek-mt7629 \
+            warp-masque-arm32-ipq40xx-generic; do
+            test -s "release-assets/$stem.ipk"
+            test -s "release-assets/$stem.apk"
+          done
+
+          # Require one package for each of the 21 firmware/architecture pairs.
+          for firmware in openwrt-24.10 openwrt-25.12 immortalwrt lede istoreos kwrt x-wrt; do
+            for arch in x86_64 arm64 arm32; do
+              matches="$(find release-assets -maxdepth 1 -type f -name "warp-masque-$arch-$firmware.*" | wc -l)"
+              test "$matches" -eq 1
+            done
+          done
+
           (
             cd release-assets
             sha256sum -- *.ipk *.apk > SHA256SUMS.txt
