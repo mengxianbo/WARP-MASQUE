@@ -137,7 +137,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
           cd "$GITHUB_WORKSPACE/dist"
-          sha256sum *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
       - name: Verify package and checksum
         run: |
           set -euxo pipefail
