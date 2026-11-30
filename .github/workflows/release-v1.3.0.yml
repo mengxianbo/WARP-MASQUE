@@ -61,6 +61,13 @@ jobs:
             } catch (error) {
               if (error.status !== 404) throw error;
             }
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: 'tags/v1.3.0' });
+              core.setFailed('The v1.3.0 tag already exists; refusing to reuse or overwrite it.');
+              return;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
 
             core.setOutput('arm_run_id', String(selected[expected[0]]));
             core.setOutput('seven_run_id', String(selected[expected[1]]));
