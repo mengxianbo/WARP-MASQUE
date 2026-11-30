@@ -142,7 +142,7 @@ jobs:
           # Do not let default device profiles pull unrelated kernel-module builds
           # (for example LEDE's mdio_devres.ko) into this package-only CI job.
           sed -i -E 's/^CONFIG_ALL_KMODS=y$/# CONFIG_ALL_KMODS is not set/' .config
-          sed -i -E 's/^CONFIG_PACKAGE_(kmod-[A-Za-z0-9_.+-]+)=(m|y)$/# CONFIG_PACKAGE_\\1 is not set/' .config
+          sed -i -E 's/^CONFIG_PACKAGE_(kmod-[A-Za-z0-9_.+-]+)=(m|y)$/# CONFIG_PACKAGE_\1 is not set/' .config
           if grep -q '^CONFIG_PACKAGE_kmod-' .config; then
             echo "Kernel module package selections remain enabled; refusing a non-isolated package build."
             grep '^CONFIG_PACKAGE_kmod-' .config
