@@ -24,6 +24,20 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
+            // v1.3.0 is an immutable formal release. Documentation/installer
+            // commits after publication must not try to create the same tag again.
+            // Keep the existing release untouched and finish this workflow cleanly.
+            try {
+              const published = await github.rest.repos.getReleaseByTag({ owner, repo, tag: 'v1.3.0' });
+              if (published.data && published.data.draft === false && published.data.prerelease === false) {
+                core.notice('v1.3.0 is already published; preserving the existing formal release. No duplicate publish is required.');
+                core.setOutput('already_published', 'true');
+                return;
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
             const mainSha = (await github.rest.repos.getBranch({ owner, repo, branch: 'main' })).data.commit.sha;
             const expected = [
               'Build WARP-MASQUE ARM packages',
@@ -84,13 +98,8 @@ jobs:
               core.setFailed('The v1.2.0 formal release was not found; refusing to publish v1.3.0.');
               return;
             }
-            try {
-              await github.rest.repos.getReleaseByTag({ owner, repo, tag: 'v1.3.0' });
-              core.setFailed('v1.3.0 already exists; refusing to overwrite an existing release.');
-              return;
-            } catch (error) {
-              if (error.status !== 404) throw error;
-            }
+            // The published-release case is handled at the start of this gate.
+            // If execution reaches here, the tag must not already exist.
             try {
               await github.rest.git.getRef({ owner, repo, ref: 'tags/v1.3.0' });
               core.setFailed('The v1.3.0 tag already exists; refusing to reuse or overwrite it.');
