@@ -147,7 +147,7 @@ jobs:
           make -j2 package/warp-masque/compile V=s
           mkdir -p "$GITHUB_WORKSPACE/dist"
           if grep -q '^CONFIG_USE_APK=y' .config; then EXT=apk; else EXT=ipk; fi
-          PACKAGE="$(find bin/packages -type f -name "warp-masque_*.$EXT" -print -quit)"
+          PACKAGE="$(find bin/packages -type f -name "warp-masque*.$EXT" -print -quit)"
           test -n "$PACKAGE"
           cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch.slug }}-${{ matrix.firmware.slug }}.$EXT"
           {
@@ -191,12 +191,10 @@ jobs:
               tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -xz -C /tmp/warp-masque-data
             fi
           else
-            # APK v3 outer container is an uncompressed tar; payload remains gzip-compressed.
-            tar -tf "$PACKAGE" | grep -Fx '.PKGINFO'
-            tar -tf "$PACKAGE" | grep -Fx data.tar.gz
-            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^pkgname = warp-masque$'
-            tar -xOf "$PACKAGE" .PKGINFO | grep -q '^arch = '
-            tar -xOf "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
+            # OpenWrt 25.12 APK v3 is an ADB container; use apk-tools, not tar.
+            APK_TOOL="$GITHUB_WORKSPACE/buildroot/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            "$APK_TOOL" extract --allow-untrusted --destination /tmp/warp-masque-data "$PACKAGE"
           fi
           test -x /tmp/warp-masque-data/usr/bin/usque
           readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
