@@ -11,6 +11,13 @@ on:
       - '.github/workflows/build-seven-firmware.yml'
       - '.github/workflows/build.yml'
       - '.github/workflows/build-arm.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'openwrt/**'
+      - 'luci/**'
+      - '.github/workflows/build-seven-firmware.yml'
+      - '.github/workflows/build-arm.yml'
 
 permissions:
   contents: read
