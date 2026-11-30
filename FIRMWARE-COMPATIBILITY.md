@@ -1,59 +1,76 @@
-# 七固件 x86_64 兼容性矩阵
+# WARP-MASQUE 1.3.0 七固件 × 三架构兼容矩阵
 
-本文是七固件兼容改造的验证台账。**列入目标不等于已经兼容**；只有对应固件 SDK 构建、包元数据检查、安装/卸载模拟和目标设备运行验证全部完成，才会标记为“正式验证通过”。
+正式版：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.3.0>
 
-## 固定范围
+本矩阵包含 7 个固件构建来源，每个来源分别构建 x86_64、ARM64、ARMv7，共 21 个独立任务。它与官方 OpenWrt SDK 的 22 个 target 专用包分开统计。
 
-- 目标架构：仅 x86_64（运行时 `uname -m` 应为 `x86_64`）。
-- 功能保持：usque v1.5.0、无 TUN、无默认路由接管、默认仅监听 127.0.0.1。
-- 端口保持：SOCKS5 `127.0.0.1:32500`；HTTP CONNECT `127.0.0.1:32511`。
-- 保持不自动改写 PassWall、不自动暂停 PassWall、不自动注册设备。
-- 不把一个发行版 SDK 构建的包复制改名为其他发行版包。
+## 1. 固件构建来源
 
-## 七固件验证矩阵
+| 固件 | 构建来源/分支 | 说明 |
+|---|---|---|
+| OpenWrt 24.10 | openwrt/openwrt，openwrt-24.10 | 官方源码树 |
+| OpenWrt 25.12 | openwrt/openwrt，openwrt-25.12 | 官方源码树 |
+| ImmortalWrt | immortalwrt/immortalwrt，openwrt-25.12 | ImmortalWrt 源码树 |
+| LEDE | coolsnowwolf/lede，master | LEDE 源码树 |
+| iStoreOS | istoreos/istoreos，istoreos-25.12 | iStoreOS 源码树 |
+| KWRT | KWRT 25.12 配置仓库 | 使用其公开构建流程所基于的 OpenWrt 25.12 buildroot；元数据区分配置来源和实际 buildroot |
+| X-WRT | x-wrt/x-wrt，master | X-WRT 源码树 |
 
-| 固件 | 本轮目标版本/来源 | 包格式判定 | 当前状态 |
+KWRT 仓库是设备配置/构建配置仓库，不是独立 buildroot。构建报告会分别记录 KWRT 配置来源与实际 OpenWrt 25.12 buildroot。
+
+## 2. 21 个软件包资产前缀
+
+最终扩展名由各固件 buildroot 自动决定。必须以同一 Release 的 BUILD-MATRIX-REPORT.md 对应任务中的 Package manager 和 Native package 字段为准。
+
+| 固件 | x86_64 | ARM64 | ARMv7 |
 |---|---|---|---|
-| OpenWrt | 25.12.6 | APK v3（以目标系统 apk-tools 为准） | 已确认官方 x86/64 SDK 文件及 SHA256；待纳入构建 |
-| OpenWrt | 24.10.8 | IPK / opkg | 已确认官方 x86/64 SDK 文件及 SHA256；待纳入构建 |
-| ImmortalWrt | x86_64 对应官方稳定 SDK | 由 SDK / 目标固件包管理器决定 | SDK 版本与 ABI 尚待锁定，未验证 |
-| LEDE | x86_64 对应目标分支 SDK/源码构建 | 由实际构建结果决定 | 未锁定可复现 SDK，未验证 |
-| iStoreOS | x86_64 对应目标版本 | 由目标固件实际包管理器决定 | 官方固件版本存在，但独立 SDK 与 ABI 尚待确认，未验证 |
-| KWRT | x86_64 对应目标构建 | 由目标固件实际包管理器决定 | 尚未确认可复现 SDK/ABI，未验证 |
-| X-WRT | x86_64 对应目标构建 | 由目标固件实际包管理器决定 | 已找到 SDK 发布目录；需锁定具体构建、校验值和包格式，未验证 |
+| OpenWrt 24.10 | warp-masque-x86_64-openwrt-24.10 | warp-masque-arm64-openwrt-24.10 | warp-masque-arm32-openwrt-24.10 |
+| OpenWrt 25.12 | warp-masque-x86_64-openwrt-25.12 | warp-masque-arm64-openwrt-25.12 | warp-masque-arm32-openwrt-25.12 |
+| ImmortalWrt | warp-masque-x86_64-immortalwrt | warp-masque-arm64-immortalwrt | warp-masque-arm32-immortalwrt |
+| LEDE | warp-masque-x86_64-lede | warp-masque-arm64-lede | warp-masque-arm32-lede |
+| iStoreOS | warp-masque-x86_64-istoreos | warp-masque-arm64-istoreos | warp-masque-arm32-istoreos |
+| KWRT | warp-masque-x86_64-kwrt | warp-masque-arm64-kwrt | warp-masque-arm32-kwrt |
+| X-WRT | warp-masque-x86_64-x-wrt | warp-masque-arm64-x-wrt | warp-masque-arm32-x-wrt |
 
-## 已核对的官方 OpenWrt SDK
+## 3. 文件选择规则
 
-### OpenWrt 25.12.6 x86/64
+1. 确认固件来源，不要只看 LuCI 主题。
+2. 用 uname -m 确认 x86_64、aarch64 或 armv7l。
+3. 用 command -v apk / opkg 确认系统包管理器。
+4. 在 BUILD-MATRIX-REPORT.md 找到对应固件和架构任务，核对 Target、Architecture、Package manager、Native package。
+5. 下载对应资产，并使用 SHA256SUMS.txt 校验。
+6. 若 opkg/apk 报架构不兼容，立即停止；不要使用 --force-depends 或忽略架构检查。
 
-- SDK：`openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst`
-- 官方目录：`https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/`
-- SHA256：`1864152619092e781fa36a401960c8e9ae42d6a364c44ee5f0b197ca5f3c0fcc`
+发行版标识不标准时，可在确认真实来源后使用 WARP_MASQUE_FIRMWARE=openwrt|immortalwrt|lede|istoreos|kwrt|x-wrt 覆盖值。
 
-### OpenWrt 24.10.8 x86/64
+## 4. 包格式说明
 
-- SDK：`openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst`
-- 官方目录：`https://downloads.openwrt.org/releases/24.10.8/targets/x86/64/`
-- SHA256：`ac4a0405d2eea821b06f93c14ba13ffa90ad0457648903df7dde02570027ab21`
+- OpenWrt 24.10 系列通常使用 IPK / opkg。
+- OpenWrt 25.12 系列使用 APK v3 / apk-tools。
+- ImmortalWrt、LEDE、iStoreOS、KWRT、X-WRT 的格式必须以每个构建任务的元数据为准。
+- IPK 与 APK v3 不可互相改名或混装。
+- 七固件矩阵包按对应源码树和架构配置构建，不代表该固件的每个 target/subtarget 都已单独覆盖。
 
-校验值必须在下载后通过 `sha256sum -c` 验证。不得使用其他版本 SDK 代替上述版本。
+## 5. 构建门禁与自动恢复
 
-## 发布门槛
+正式 Release 要求：
+- 官方 OpenWrt SDK 矩阵 22 个任务全部成功。
+- 七固件矩阵 21 个任务全部成功。
+- 合并两组 Actions artifacts，必须得到 43 个软件包。
+- 逐项检查官方 target 包和 21 个固件/架构组合。
+- 对 43 个包生成 SHA256SUMS.txt 并再次校验。
+- 归档每个任务的 BUILD-METADATA 和构建工作流链接。
+- 任一任务失败、缺包、重名、校验失败或源码差异超出允许的文档范围，均停止正式发布。
 
-每个固件必须分别完成：
+main 分支构建失败后会自动重跑失败任务一次；若再次失败，会自动创建 GitHub Issue，附上工作流链接和提交信息。该机制自动重试并跟踪问题，不会未经审核擅自改写源代码。
 
-1. SDK 来源、版本、目标架构和 SHA256 锁定。
-2. 在对应 SDK 中原生构建；不能仅复制其他固件的 IPK/APK。
-3. 检查包架构、依赖、文件清单、脚本权限和包管理器元数据。
-4. 检查安装、升级、卸载脚本；不允许误删用户的 WARP 注册配置。
-5. 在对应固件 x86_64 虚拟机/设备上验证安装、LuCI 菜单、服务启停、端口监听和代理连通性。
-6. 生成每个资产的 SHA256，并将测试报告与包一同归档。
+## 6. 功能与实机测试边界
 
-任一固件失败或缺少 SDK/设备验证时，该固件不得标为“兼容通过”，也不得作为统一正式版的已验证下载项。
+- WARP MASQUE / usque v1.5.0。
+- SOCKS5 默认 127.0.0.1:32500。
+- HTTP CONNECT 默认 127.0.0.1:32511。
+- 不使用 TUN，不接管默认路由。
+- 不自动修改 PassWall 节点或暂停 PassWall。
+- 注册须由用户在 LuCI 页面主动确认。
 
-## 当前功能边界（仍然有效）
-
-- 本项目不使用 TUN，不创建 TUN 网卡，不接管默认路由。
-- 默认代理只监听路由器本机回环地址。
-- PassWall 节点仍由用户手动配置。
-- WAN 出口绑定及 PassWall 外层连接防回环仍需独立实现和实测；代理本机连通不代表防回环通过。
+CI 构建成功不等于实体设备验证。每种固件仍应在目标设备验证安装、升级、卸载、LuCI 菜单、procd 服务、端口监听和代理连通性。PassWall 外层连接防回环须独立实测；未通过前不要把代理作为全网正式出口。
