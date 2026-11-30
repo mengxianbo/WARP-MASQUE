@@ -108,8 +108,8 @@ jobs:
 
           COUNT="$(find release-assets -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
           test "$COUNT" -eq 43
-          test -s release-assets/warp-masque_1.3.0-1_x86_64.ipk
-          test -s release-assets/warp-masque_1.3.0-1_x86_64.apk
+          test -s release-assets/warp-masque-x86_64-x86-64.ipk
+          test -s release-assets/warp-masque-x86_64-x86-64.apk
 
           (
             cd release-assets
