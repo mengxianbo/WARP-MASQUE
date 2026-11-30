@@ -160,14 +160,3 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Legacy automatic Release publishing (disabled; unified v1.3.0 is gated)
-        if: false
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: WARP-MASQUE build ${{ github.run_number }}
-          files: |
-            dist/warp-masque_1.3.0-1_x86_64.ipk
-            dist/warp-masque_1.3.0-1_x86_64.apk
-            dist/SHA256SUMS.txt
-          generate_release_notes: true
