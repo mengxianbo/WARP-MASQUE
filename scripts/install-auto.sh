@@ -26,7 +26,7 @@ case "$MACHINE" in
 esac
 
 # An explicit override is available for derivatives that identify themselves as OpenWrt.
-FIRMWARE="${WARP_MASQUE_FIRMWARE:-}"
+FIRMWARE="$(printf '%s' "${WARP_MASQUE_FIRMWARE:-}" | tr '[:upper:]' '[:lower:]')"
 if [ -z "$FIRMWARE" ]; then
   ID_TEXT="$(printf '%s %s %s' "${DISTRIB_ID:-}" "${DISTRIB_DESCRIPTION:-}" "${DISTRIB_REVISION:-}" | tr '[:upper:]' '[:lower:]')"
   case "$ID_TEXT" in
