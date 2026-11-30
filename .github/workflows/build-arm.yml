@@ -19,7 +19,7 @@ on:
       - '.github/workflows/build-arm.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: warp-masque-arm-${{ github.ref }}
@@ -167,14 +167,3 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
-
-  # Publication is deliberately disabled here. The legacy job reused build-31
-  # and overwrote v1.2.0; unified v1.3.0 must be assembled only after every
-  # firmware has its own native build and validation evidence.
-  publish-unified-release:
-    if: ${{ false }}
-    name: DISABLED - await seven-firmware validation and v1.3.0 release gate
-    needs: build-arm
-    runs-on: ubuntu-24.04
-    steps:
-      - run: echo 'Release blocked: no v1.3.0 assets are published by this workflow.'
