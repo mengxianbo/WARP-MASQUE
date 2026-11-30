@@ -97,11 +97,15 @@ uci commit warp-masque
 /etc/init.d/warp-masque disable
 ```
 
-IPK：```sh
+IPK：
+
+```sh
 opkg remove warp-masque
 ```
 
-APK：```sh
+APK：
+
+```sh
 apk del warp-masque
 ```
 

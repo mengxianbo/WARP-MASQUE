@@ -202,11 +202,15 @@ cp -a /etc/warp-masque /tmp/warp-masque.data.backup 2>/dev/null || true
 
 校验新包后安装：
 
-IPK：```sh
+IPK：
+
+```sh
 opkg install /tmp/对应的软件包.ipk
 ```
 
-APK：```sh
+APK：
+
+```sh
 apk add --allow-untrusted --upgrade /tmp/对应的软件包.apk
 ```
 
@@ -219,11 +223,15 @@ apk add --allow-untrusted --upgrade /tmp/对应的软件包.apk
 /etc/init.d/warp-masque disable
 ```
 
-IPK：```sh
+IPK：
+
+```sh
 opkg remove warp-masque
 ```
 
-APK：```sh
+APK：
+
+```sh
 apk del warp-masque
 ```
 
