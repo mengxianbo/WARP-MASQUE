@@ -106,7 +106,7 @@ jobs:
             core.setOutput('sha', mainSha);
             core.setOutput('ready', 'true');
 
-      - name: Checkout exact source commit
+      - name: Checkout release commit after source-stability checks
         if: steps.gate.outputs.ready == 'true'
         uses: actions/checkout@v4
         with:
