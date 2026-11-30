@@ -1,6 +1,7 @@
 name: Publish WARP-MASQUE 1.3.0 unified release
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows:
       - Build WARP-MASQUE ARM packages
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     steps:
       - name: Verify both build matrices passed on the same commit
@@ -23,7 +24,7 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const sha = context.payload.workflow_run.head_sha;
+            const sha = context.payload.workflow_run ? context.payload.workflow_run.head_sha : (await github.rest.repos.getBranch({ owner, repo, branch: 'main' })).data.commit.sha;
             const expected = [
               'Build WARP-MASQUE ARM packages',
               'Seven-firmware native package build gate'
