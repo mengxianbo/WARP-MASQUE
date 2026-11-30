@@ -131,7 +131,17 @@ case "$FIRMWARE" in
     else
       fail "没有找到可用的 apk 或 opkg 包管理器。"
     fi
-    ASSET="warp-masque-${ARCH_SLUG}-${FIRMWARE_SLUG}"
+    # The v1.3.0 release uses the official OpenWrt x86_64 package name
+    # for x86/64 derivatives too; do not invent a "-lede" asset suffix.
+    case "${TARGET:-}" in
+      x86/64|x86_64)
+        [ "$ARCH_SLUG" = "x86_64" ] || fail "固件 target 是 x86/64，但 CPU 架构为 $MACHINE。"
+        ASSET="warp-masque_1.3.0-1_x86_64"
+        ;;
+      *)
+        ASSET="warp-masque-${ARCH_SLUG}-${FIRMWARE_SLUG}"
+        ;;
+    esac
     ;;
   *)
     fail "未知固件标识 '$FIRMWARE'。"
