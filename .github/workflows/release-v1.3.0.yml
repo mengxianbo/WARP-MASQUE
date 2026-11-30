@@ -67,6 +67,10 @@ jobs:
               const diff = await github.rest.repos.compareCommits({
                 owner, repo, base: builtSha, head: mainSha
               });
+              if (!['ahead', 'identical'].includes(diff.data.status)) {
+                core.setFailed(name + ' build commit is not an ancestor of the release commit.');
+                return;
+              }
               const changed = diff.data.files || [];
               const unsafe = changed.filter(file => !allowedAfterBuild.has(file.filename));
               if (unsafe.length) {
