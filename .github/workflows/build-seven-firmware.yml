@@ -113,16 +113,24 @@ jobs:
           install -m 0644 "$GITHUB_WORKSPACE/THIRD_PARTY_NOTICES.md" "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
           cp "$GITHUB_WORKSPACE/openwrt/apk/Makefile" "$PKG/Makefile"
           {
-            echo "CONFIG_TARGET_$BOARD=y"
-            echo "CONFIG_TARGET_${BOARD}_$SUBTARGET=y"
             if [ "$ARCH_NAME" = x86_64 ]; then
+              echo "CONFIG_TARGET_x86=y"
+              echo "CONFIG_TARGET_x86_64=y"
               echo "CONFIG_TARGET_x86_64_DEVICE_generic=y"
+            else
+              echo "CONFIG_TARGET_armsr=y"
+              echo "CONFIG_TARGET_armsr_$SUBTARGET=y"
             fi
             echo "CONFIG_PACKAGE_warp-masque=m"
           } > .config
           make defconfig
-          grep -q "^CONFIG_TARGET_$BOARD=y" .config
-          grep -q "^CONFIG_TARGET_${BOARD}_$SUBTARGET=y" .config
+          if [ "$ARCH_NAME" = x86_64 ]; then
+            grep -q '^CONFIG_TARGET_x86=y' .config
+            grep -q '^CONFIG_TARGET_x86_64=y' .config
+          else
+            grep -q '^CONFIG_TARGET_armsr=y' .config
+            grep -q "^CONFIG_TARGET_armsr_$SUBTARGET=y" .config
+          fi
           grep -q '^CONFIG_PACKAGE_warp-masque=m' .config
 
       - name: Compile package with the firmware native toolchain
