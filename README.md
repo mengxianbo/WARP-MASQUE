@@ -1,4 +1,4 @@
-# WARP-MASQUE 1.3.0-r1（OpenWrt 24.10.8 x86/64）
+# WARP-MASQUE 2.3.1（OpenWrt 24.10.8 x86/64）
 
 **当前开发目标：OpenWrt 24.10.8 r29233-443ec4032a，x86_64，IPK。**
 
@@ -86,7 +86,7 @@ WARP-MASQUE 基于 usque v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE 代�
 | Target | x86/64 |
 | CPU 架构 | x86_64 |
 | 包格式 | IPK / opkg |
-| 包名 | `warp-masque_1.3.0-1_x86_64.ipk` |
+| 包名 | `warp-masque_2.3.1-1_x86_64.ipk` |
 | 运行依赖 | `ca-bundle`、`ip-full`、`luci-base` |
 
 本项目当前分支不生成 ARM、APK v3、OpenWrt 25.12 或其他衍生固件包。不要将本 IPK 安装到不同 CPU 架构或不同包管理器的固件。
@@ -98,7 +98,7 @@ WARP-MASQUE 基于 usque v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE 代�
 1. 打开本仓库 Actions 页面。
 2. 进入名称为 **Build WARP-MASQUE - OpenWrt 24.10.8 x86_64** 的成功运行。
 3. 在页面底部 Artifacts 下载 `warp-masque-openwrt-24.10.8-r29233-x86_64`。
-4. 解压 ZIP，取得 `warp-masque_1.3.0-1_x86_64.ipk` 和 `SHA256SUMS.txt`。
+4. 解压 ZIP，取得 `warp-masque_2.3.1-1_x86_64.ipk` 和 `SHA256SUMS.txt`。
 5. 不要使用仍在运行、失败或已取消的构建产物。
 
 Actions 页面：[查看构建记录](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)。
@@ -108,7 +108,7 @@ Actions 页面：[查看构建记录](https://github.com/mengxianbo/WARP-MASQUE/
 先把下载并解压后的 IPK 上传到路由器 `/tmp/`。可用 SCP 上传，例如在电脑终端执行：
 
 ```sh
-scp warp-masque_1.3.0-1_x86_64.ipk root@路由器IP:/tmp/
+scp warp-masque_2.3.1-1_x86_64.ipk root@路由器IP:/tmp/
 scp SHA256SUMS.txt root@路由器IP:/tmp/
 ```
 
@@ -124,10 +124,10 @@ opkg print-architecture
 
 ```sh
 cd /tmp
-grep 'warp-masque_1.3.0-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
+grep 'warp-masque_2.3.1-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
 opkg update
 opkg install ca-bundle ip-full luci-base
-opkg install ./warp-masque_1.3.0-1_x86_64.ipk
+opkg install ./warp-masque_2.3.1-1_x86_64.ipk
 ```
 
 校验结果必须为 `OK`。如果没有匹配的 SHA256 记录或校验失败，停止安装并重新下载。
@@ -228,8 +228,8 @@ cp -a /etc/warp-masque /tmp/warp-masque.data.backup
 
 ```sh
 cd /tmp
-grep 'warp-masque_1.3.0-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
-opkg install ./warp-masque_1.3.0-1_x86_64.ipk
+grep 'warp-masque_2.3.1-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
+opkg install ./warp-masque_2.3.1-1_x86_64.ipk
 ```
 
 不要删除 `/etc/warp-masque/config.json`，否则可能丢失设备注册凭据。
