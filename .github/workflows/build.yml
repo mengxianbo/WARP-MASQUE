@@ -101,6 +101,14 @@ jobs:
           test -s "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk"
           sha256sum "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
 
+      - name: Install Lua 5.1 syntax checker
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          command -v luac5.1
+          luac5.1 -v
+
       - name: Verify IPK metadata and payload
         run: |
           set -euxo pipefail
