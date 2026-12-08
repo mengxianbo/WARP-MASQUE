@@ -41,6 +41,30 @@ if source.count(old) != 1:
     )
 masque.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+# Cloudflare registration and key enrollment are outer TCP requests. Replace
+# both default-client calls with a dedicated marked TCP + bootstrap-DNS client.
+cloudflare = root / "api" / "cloudflare.go"
+cf_source = cloudflare.read_text(encoding="utf-8")
+expected = 2
+if cf_source.count("resp, err := http.DefaultClient.Do(req)") != expected:
+    raise SystemExit(
+        "refusing to patch: expected exactly two Cloudflare API default-client calls; "
+        f"found {cf_source.count('resp, err := http.DefaultClient.Do(req)')}"
+    )
+replacement = """client, err := newMarkedHTTPClient()
+	if err != nil {
+		return models.AccountData{}, fmt.Errorf("create marked Cloudflare API transport: %w", err)
+	}
+	resp, err := client.Do(req)"""
+cf_source = cf_source.replace("resp, err := http.DefaultClient.Do(req)", replacement, 1)
+replacement_enroll = """client, err := newMarkedHTTPClient()
+	if err != nil {
+		return models.AccountData{}, nil, fmt.Errorf("create marked Cloudflare API transport: %w", err)
+	}
+	resp, err := client.Do(req)"""
+cf_source = cf_source.replace("resp, err := http.DefaultClient.Do(req)", replacement_enroll, 1)
+cloudflare.write_text(cf_source, encoding="utf-8")
+
 for relative in ("api/socket_mark_linux.go", "api/socket_mark_linux_test.go"):
     src = Path(__file__).resolve().parents[1] / "patches" / "usque-v1.5.0" / relative
     dst = root / relative
