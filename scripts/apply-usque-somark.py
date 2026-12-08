@@ -41,6 +41,14 @@ if source.count(old) != 1:
     )
 masque.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+# Re-check the route while each QUIC tunnel is alive. A WAN change closes the
+# UDP socket so upstream MaintainTunnel reconnects using the newly detected WAN.
+masque_source = masque.read_text(encoding="utf-8")
+monitor_anchor = "\\treturn udpConn, tr, ipConn, rsp, nil\\n"
+if masque_source.count(monitor_anchor) != 1:
+    raise SystemExit("refusing to patch: expected exactly one successful ConnectTunnel return")
+masque.write_text(masque_source.replace(monitor_anchor, "\\tgo monitorMarkedEgress(ctx, endpoint, udpConn)\\n" + monitor_anchor, 1), encoding="utf-8")
+
 # Cloudflare registration and key enrollment are outer TCP requests. Replace
 # both default-client calls with a dedicated marked TCP + bootstrap-DNS client.
 cloudflare = root / "api" / "cloudflare.go"
