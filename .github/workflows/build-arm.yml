@@ -11,7 +11,7 @@ on:
       - 'scripts/apply-usque-somark.py'
       - '.github/workflows/build-arm.yml'
   push:
-    branches: [main, feature/openrung-production-logic]
+    branches: [main]
     paths:
       - 'openwrt/**'
       - 'luci/**'
