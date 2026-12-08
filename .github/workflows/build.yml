@@ -110,10 +110,10 @@ jobs:
           PACKAGE="$(find bin/packages -type f -name 'warp-masque_*.ipk' -print -quit)"
           test -n "$PACKAGE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk"
-          file "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk"
-          test -s "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk"
-          sha256sum "$GITHUB_WORKSPACE/dist/warp-masque_1.3.0-1_x86_64.ipk" > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque_2.3.1-1_x86_64.ipk"
+          file "$GITHUB_WORKSPACE/dist/warp-masque_2.3.1-1_x86_64.ipk"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque_2.3.1-1_x86_64.ipk"
+          sha256sum "$GITHUB_WORKSPACE/dist/warp-masque_2.3.1-1_x86_64.ipk" > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
 
       - name: Install Lua 5.1 syntax checker
         run: |
@@ -126,7 +126,7 @@ jobs:
       - name: Verify IPK metadata and payload
         run: |
           set -euxo pipefail
-          PACKAGE="dist/warp-masque_1.3.0-1_x86_64.ipk"
+          PACKAGE="dist/warp-masque_2.3.1-1_x86_64.ipk"
           test -s "$PACKAGE"
           mkdir -p "$RUNNER_TEMP/ipk-check"
           if ar t "$PACKAGE" >/dev/null 2>&1; then
