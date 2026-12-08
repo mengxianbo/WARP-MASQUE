@@ -11,6 +11,8 @@ on:
       - 'luci/**'
       - 'patches/**'
       - 'scripts/apply-usque-somark.py'
+      - 'scripts/test_warp_masque_passwall_guard.sh'
+      - 'scripts/test_warp_masque_runner.sh'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -60,7 +62,9 @@ jobs:
           sh -n openwrt/files/warp-masque-passwall-guard
           sh -n openwrt/files/warp-masque-runner
           sh -n scripts/test_warp_masque_passwall_guard.sh
+          sh -n scripts/test_warp_masque_runner.sh
           sh scripts/test_warp_masque_passwall_guard.sh
+          sh scripts/test_warp_masque_runner.sh
 
       - name: Download and verify OpenWrt 24.10.8 x86/64 SDK
         run: |
