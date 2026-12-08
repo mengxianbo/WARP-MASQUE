@@ -10,7 +10,7 @@
 - 安装、升级、卸载说明：本 README 下方“安装与使用”
 - 许可证：[LICENSE](LICENSE)；第三方声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-> **构建状态说明：** 此分支此前已有一次 x86_64 IPK 构建成功记录（[Run #48042854237](https://github.com/mengxianbo/WARP-MASQUE/actions/runs/48042854237)）。后续加入 WAN 出口路由核验和运行时 WAN 变化监控后，最新构建为 [Run #48048433788](https://github.com/mengxianbo/WARP-MASQUE/actions/runs/48048433788)，其中 Go 与 PassWall 回归测试已通过，SDK/IPK 阶段仍须以该 Actions 最终结果为准。旧构建成功不等于最新提交已构建成功，也不等于实体路由器验收完成。
+> **构建与发布状态：** OpenWrt 24.10.8 x86_64 构建已通过：[Run #48049630683](https://github.com/mengxianbo/WARP-MASQUE/actions/runs/48049630683)。正式版本 [v2.3.1](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.1) 已发布，Release 附件包含核心 IPK。CI 成功不等于实体路由器 WAN 出口与 PassWall 隔离已完成实机验收。
 
 ## 1. 功能说明
 
@@ -91,28 +91,21 @@ WARP-MASQUE 基于 usque v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE 代�
 
 本项目当前分支不生成 ARM、APK v3、OpenWrt 25.12 或其他衍生固件包。不要将本 IPK 安装到不同 CPU 架构或不同包管理器的固件。
 
-## 5. 下载构建产物
+## 5. 正式版下载
 
-当对应 GitHub Actions 运行显示 **成功（绿色 Success）** 后：
+正式版：**v2.3.1**（OpenWrt 24.10.8 r29233-443ec4032a / x86_64）。
 
-1. 打开本仓库 Actions 页面。
-2. 进入名称为 **Build WARP-MASQUE - OpenWrt 24.10.8 x86_64** 的成功运行。
-3. 在页面底部 Artifacts 下载 `warp-masque-openwrt-24.10.8-r29233-x86_64`。
-4. 解压 ZIP，取得 `warp-masque_2.3.1-1_x86_64.ipk` 和 `SHA256SUMS.txt`。
-5. 不要使用仍在运行、失败或已取消的构建产物。
+- Release 页面：[WARP-MASQUE v2.3.1](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.1)
+- 核心安装包：[`warp-masque_2.3.1-1_x86_64.ipk`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.1/warp-masque_2.3.1-1_x86_64.ipk)
+- SHA256：`5b565984e6cffc783399bc13eddfea4d32947244e9209d9ef3ab050b48938a8c`
 
-Actions 页面：[查看构建记录](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)。
+当前正式版的中文 LuCI 管理界面已经直接包含在核心 IPK 中，不需要另装中文语言包。此版本只适用于指定的 OpenWrt 24.10.8 x86_64 固件，不适用于 ARM 或其他架构。
 
 ## 6. 安装命令
 
-先把下载并解压后的 IPK 上传到路由器 `/tmp/`。可用 SCP 上传，例如在电脑终端执行：
+### 6.1 检查设备
 
-```sh
-scp warp-masque_2.3.1-1_x86_64.ipk root@路由器IP:/tmp/
-scp SHA256SUMS.txt root@路由器IP:/tmp/
-```
-
-SSH 登录路由器后，核对固件和架构：
+SSH 登录 OpenWrt，先确认固件版本与 CPU 架构：
 
 ```sh
 cat /etc/openwrt_release
@@ -120,17 +113,56 @@ uname -m
 opkg print-architecture
 ```
 
-确认是 OpenWrt 24.10.8 x86/64、`uname -m` 为 `x86_64` 后，执行校验与安装：
+目标应为 OpenWrt **24.10.8**、x86/64，且 `uname -m` 输出 `x86_64`。如果版本或架构不符，请不要继续安装。
+
+### 6.2 下载并校验安装包
+
+在路由器 SSH 终端直接执行：
 
 ```sh
 cd /tmp
-grep 'warp-masque_2.3.1-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
+wget -O warp-masque_2.3.1-1_x86_64.ipk \
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.1/warp-masque_2.3.1-1_x86_64.ipk
+echo '5b565984e6cffc783399bc13eddfea4d32947244e9209d9ef3ab050b48938a8c  warp-masque_2.3.1-1_x86_64.ipk' | sha256sum -c -
+```
+
+校验结果必须显示 `OK`。如果下载失败或校验不通过，请停止安装，从 [Release 页面](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.1)重新下载，不要安装损坏或来源不明的 IPK。
+
+### 6.3 安装依赖与插件
+
+```sh
+opkg update
+opkg install ca-bundle ip-full luci-base
+opkg install /tmp/warp-masque_2.3.1-1_x86_64.ipk
+```
+
+安装完成后，确认服务脚本和主程序存在：
+
+```sh
+test -x /etc/init.d/warp-masque && echo "服务脚本正常"
+test -x /usr/libexec/warp-masque && echo "管理程序正常"
+test -x /usr/bin/usque && echo "usque 程序正常"
+```
+
+安装只部署程序和 LuCI 页面，不会自动注册 Cloudflare 设备，也不会自动启动代理或修改系统默认路由。
+
+### 6.4 通过电脑上传安装（可选）
+
+如果路由器不能直接下载 GitHub Release，可先在电脑下载 IPK，再通过 SCP 上传：
+
+```sh
+scp warp-masque_2.3.1-1_x86_64.ipk root@路由器IP:/tmp/
+```
+
+随后在路由器 SSH 中执行：
+
+```sh
+cd /tmp
+echo '5b565984e6cffc783399bc13eddfea4d32947244e9209d9ef3ab050b48938a8c  warp-masque_2.3.1-1_x86_64.ipk' | sha256sum -c -
 opkg update
 opkg install ca-bundle ip-full luci-base
 opkg install ./warp-masque_2.3.1-1_x86_64.ipk
 ```
-
-校验结果必须为 `OK`。如果没有匹配的 SHA256 记录或校验失败，停止安装并重新下载。
 
 ## 7. 首次使用
 
@@ -216,40 +248,54 @@ ip -6 route get 2606:4700:4700::1111 mark 0x4f52
 
 ## 11. 升级
 
-升级前备份注册配置并停止服务：
+升级到后续正式版本前，建议先备份配置与设备注册数据。以下备份命令会将文件复制到 `/tmp`：
 
 ```sh
-cp -a /etc/config/warp-masque /tmp/warp-masque.uci.backup
-cp -a /etc/warp-masque /tmp/warp-masque.data.backup
+mkdir -p /tmp/warp-masque-backup
+cp -a /etc/config/warp-masque /tmp/warp-masque-backup/ 2>/dev/null || true
+cp -a /etc/warp-masque /tmp/warp-masque-backup/ 2>/dev/null || true
 /etc/init.d/warp-masque stop
 ```
 
-上传并校验新 IPK 后升级：
+从对应版本的 GitHub Release 下载与当前固件架构匹配的 IPK，先核对该版本 Release 页面公布的 SHA256，再安装新包。例如升级到 v2.3.1：
 
 ```sh
 cd /tmp
-grep 'warp-masque_2.3.1-1_x86_64.ipk' SHA256SUMS.txt | sha256sum -c -
-opkg install ./warp-masque_2.3.1-1_x86_64.ipk
+wget -O warp-masque_2.3.1-1_x86_64.ipk \
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.1/warp-masque_2.3.1-1_x86_64.ipk
+echo '5b565984e6cffc783399bc13eddfea4d32947244e9209d9ef3ab050b48938a8c  warp-masque_2.3.1-1_x86_64.ipk' | sha256sum -c -
+opkg install /tmp/warp-masque_2.3.1-1_x86_64.ipk
 ```
 
-不要删除 `/etc/warp-masque/config.json`，否则可能丢失设备注册凭据。
+升级时不要先删除 `/etc/warp-masque/config.json`，该文件保存设备注册凭据。升级完成后进入 LuCI 检查状态，再由用户决定是否启动代理。
 
 ## 12. 卸载
+
+先停止服务、取消开机启动，再卸载软件包：
 
 ```sh
 /etc/init.d/warp-masque stop
 /etc/init.d/warp-masque disable
+uci set warp-masque.main.enabled='0' 2>/dev/null || true
+uci commit warp-masque 2>/dev/null || true
 opkg remove warp-masque
 ```
 
-卸载软件包默认不要求删除注册数据。只有在确认以后不再需要该设备配置时，才手动删除：
+卸载后检查软件包是否已移除：
+
+```sh
+opkg list-installed | grep '^warp-masque ' || echo "warp-masque 已卸载"
+```
+
+**默认保留设备注册数据和配置文件**，以免误删 Cloudflare 设备凭据。确认以后不再需要这些数据、并且希望彻底清理时，再执行：
 
 ```sh
 rm -rf /etc/warp-masque
+rm -f /etc/config/warp-masque
 rm -rf /var/run/warp-masque
 ```
 
-如果用户曾手动把 SOCKS5/HTTP 节点添加到 PassWall，需自行在 PassWall 页面移除；本插件不会自动修改 PassWall 节点。
+如果用户曾手动把 SOCKS5/HTTP 代理添加到 PassWall，需自行在 PassWall 页面删除对应节点；本插件不会自动修改 PassWall 节点或规则。
 
 ## 13. 安全与项目边界
 
