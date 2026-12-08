@@ -39,6 +39,12 @@ func assertRealSocketMark(t *testing.T, conn net.Conn) {
 	if actual != WarpSocketMark {
 		t.Fatalf("real socket mark = 0x%x; want 0x%x", actual, WarpSocketMark)
 	}
+	var boundDevice string
+	if err := sc.Control(func(fd uintptr) {
+		boundDevice, socketErr = unix.GetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE)
+	}); err != nil { t.Fatalf("inspect SO_BINDTODEVICE: %v", err) }
+	if socketErr != nil { t.Fatalf("read SO_BINDTODEVICE: %v", socketErr) }
+	if boundDevice != "lo" { t.Fatalf("real socket bound device = %q; want lo", boundDevice) }
 }
 
 type syscallConn interface {
@@ -112,7 +118,7 @@ func TestMarkedEgressRejectsDifferentWANPath(t *testing.T) {
  script := "#!/bin/sh\ncase \" $* \" in *\" mark 0x4f52 \"*) echo '203.0.113.9 dev lo src 127.0.0.1' ;; *) echo '203.0.113.9 via 192.0.2.1 dev lo src 127.0.0.2' ;; esac\n"
  if err := os.WriteFile(ipcmd, []byte(script), 0755); err != nil { t.Fatal(err) }
  t.Setenv("PATH", dir)
- err := validateMarkedEgress(net.ParseIP("203.0.113.9"))
+ _, err := validateMarkedEgress(net.ParseIP("203.0.113.9"))
  if err == nil { t.Fatal("expected marked route mismatch to fail closed") }
 }
 
@@ -122,5 +128,5 @@ func TestMarkedEgressAcceptsSameDirectWANPath(t *testing.T) {
  script := "#!/bin/sh\necho '203.0.113.9 dev lo src 127.0.0.1'\n"
  if err := os.WriteFile(ipcmd, []byte(script), 0755); err != nil { t.Fatal(err) }
  t.Setenv("PATH", dir)
- if err := validateMarkedEgress(net.ParseIP("203.0.113.9")); err != nil { t.Fatalf("same direct WAN path rejected: %v", err) }
+ if _, err := validateMarkedEgress(net.ParseIP("203.0.113.9")); err != nil { t.Fatalf("same direct WAN path rejected: %v", err) }
 }
