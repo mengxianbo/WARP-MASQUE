@@ -1,0 +1,93 @@
+#!/bin/sh
+# Keep WARP-MASQUE outer sockets (SO_MARK 0x4f52) out of PassWall OUTPUT proxy.
+# Only manages its own bypass rules in the supported fw4 inet passwall chains.
+set -u
+
+NFT="$(command -v nft 2>/dev/null || true)"
+MARK="0x4f52"
+COMMENT="warp-masque-passwall-guard"
+TABLE="inet passwall"
+CHAINS="PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT"
+
+log() { logger -t warp-masque-passwall-guard "$*" 2>/dev/null || true; }
+
+passwall_enabled() {
+	[ -f /etc/config/passwall ] || return 1
+	[ "$(uci -q get 'passwall.@global[0].enabled' 2>/dev/null || true)" = "1" ]
+}
+
+chain_exists() {
+	"$NFT" list chain inet passwall "$1" >/dev/null 2>&1
+}
+
+has_mark_rule() {
+	"$NFT" -a list chain inet passwall "$1" 2>/dev/null |
+		grep -Eq 'meta mark (0x0*4f52|20306)( counter)? return'
+}
+
+ensure_rules() {
+	if [ -z "$NFT" ]; then
+		if passwall_enabled; then
+			log "nft command unavailable while PassWall is enabled; refusing unprotected start"
+			return 1
+		fi
+		return 0
+	fi
+
+	if ! "$NFT" list table $TABLE >/dev/null 2>&1; then
+		if passwall_enabled; then
+			log "PassWall is enabled but inet passwall table is missing; refusing unprotected start"
+			return 1
+		fi
+		return 0
+	fi
+
+	found=0
+	for chain in $CHAINS; do
+		chain_exists "$chain" || continue
+		found=1
+		if ! has_mark_rule "$chain"; then
+			if ! "$NFT" insert rule inet passwall "$chain" \
+				meta mark "$MARK" return comment "$COMMENT" >/dev/null 2>&1; then
+				log "failed to install mark bypass in $chain"
+				return 1
+			fi
+		fi
+		if ! has_mark_rule "$chain"; then
+			log "mark bypass verification failed in $chain"
+			return 1
+		fi
+	done
+
+	if [ "$found" -eq 0 ]; then
+		log "inet passwall table exists but no supported OUTPUT chain was found; refusing unprotected start"
+		return 1
+	fi
+	return 0
+}
+
+cleanup_rules() {
+	[ -n "$NFT" ] || return 0
+	for chain in $CHAINS; do
+		chain_exists "$chain" || continue
+		"$NFT" -a list chain inet passwall "$chain" 2>/dev/null |
+			sed -n "/comment \"$COMMENT\"/s/.*# handle \\([0-9][0-9]*\\).*/\\1/p" |
+			while IFS= read -r handle; do
+				[ -n "$handle" ] || continue
+				"$NFT" delete rule inet passwall "$chain" handle "$handle" >/dev/null 2>&1 || true
+			done
+	done
+}
+
+case "${1:-once}" in
+	once) ensure_rules ;;
+	cleanup) cleanup_rules ;;
+	watch)
+		trap 'exit 0' INT TERM
+		while :; do
+			ensure_rules || log "PassWall isolation is not ready; service should remain stopped"
+			sleep 1
+		done
+		;;
+	*) echo "Usage: $0 {once|watch|cleanup}" >&2; exit 2 ;;
+esac
