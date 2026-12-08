@@ -24,7 +24,7 @@ const WarpSocketMark = 0x4f52
 const bootstrapDNSEnv = "WARP_MASQUE_BOOTSTRAP_DNS"
 
 
-type routePath struct { device, gateway string }
+type routePath struct { device, gateway, source string }
 
 func lookupRoute(ip net.IP, marked bool) (routePath, error) {
  family := "-4"
@@ -41,6 +41,7 @@ func lookupRoute(ip net.IP, marked bool) (routePath, error) {
   switch fields[i] {
   case "dev": path.device = fields[i+1]
   case "via": path.gateway = fields[i+1]
+  case "src": path.source = fields[i+1]
   }
  }
  if path.device == "" { return routePath{}, fmt.Errorf("route lookup returned no output device: %s", strings.TrimSpace(string(out))) }
