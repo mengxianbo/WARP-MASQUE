@@ -60,6 +60,19 @@ func validateMarkedEgress(ip net.IP) (routePath, error) {
  iface, err := net.InterfaceByName(marked.device)
  if err != nil { return routePath{}, fmt.Errorf("selected WAN interface %s does not exist: %w", marked.device, err) }
  if iface.Flags&net.FlagUp == 0 { return routePath{}, fmt.Errorf("selected WAN interface %s is down", marked.device) }
+ return marked, nil
+}
+
+func bindSocketToDevice(raw syscall.RawConn, device string) error {
+ var socketErr error
+ if err := raw.Control(func(fd uintptr) {
+  socketErr = unix.SetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE, device)
+  if socketErr != nil { return }
+  var actual string
+  actual, socketErr = unix.GetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE)
+  if socketErr == nil && actual != device { socketErr = fmt.Errorf("SO_BINDTODEVICE verification mismatch: expected %q, got %q", device, actual) }
+ }); err != nil { return fmt.Errorf("access socket to bind WAN device %s: %w", device, err) }
+ if socketErr != nil { return fmt.Errorf("bind and verify socket to WAN device %s: %w", device, socketErr) }
  return nil
 }
 
