@@ -37,7 +37,7 @@ jobs:
           go-version: '1.26.3'
           cache: false
 
-      - name: Build usque v1.5.0 with verified outer TCP UDP and DNS socket marks
+      - name: Build usque v1.5.0 with verified socket marks and direct WAN route checks
         env:
           GOOS: linux
           GOARCH: amd64
@@ -51,7 +51,7 @@ jobs:
           # following non-root production build never hits permission errors.
           sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
             GOMODCACHE="$RUNNER_TEMP/go-mod-root" GOCACHE="$RUNNER_TEMP/go-cache-root" \
-            go test ./api -run 'TestMarked.*SocketHasExpectedMark' -count=1
+            go test ./api -run 'TestMarked' -count=1
           go build -trimpath -ldflags="-s -w" -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
