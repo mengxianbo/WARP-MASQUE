@@ -5,7 +5,6 @@ package api
 import (
 	"context"
 	"net"
-	"syscall"
 	"testing"
 
 	"golang.org/x/sys/unix"
@@ -37,5 +36,4 @@ func TestMarkedUDPSocketHasExpectedMark(t *testing.T) {
 	if actual != WarpSocketMark {
 		t.Fatalf("real UDP socket mark = 0x%x; want 0x%x", actual, WarpSocketMark)
 	}
-	_ = syscall.SOL_SOCKET // Keep the test's syscall dependency explicit for Linux socket semantics.
 }
