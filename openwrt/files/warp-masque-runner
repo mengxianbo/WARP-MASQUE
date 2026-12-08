@@ -1,0 +1,55 @@
+#!/bin/sh
+# Supervise one usque proxy process and keep PassWall isolation valid for its
+# entire lifetime. If the guard cannot reconcile the mark bypass, terminate
+# the child and do not restart it until isolation is healthy again.
+set -u
+
+GUARD="${WARP_MASQUE_GUARD:-/usr/libexec/warp-masque-passwall-guard}"
+child=""
+
+stop_child() {
+	[ -n "$child" ] || return 0
+	if kill -0 "$child" 2>/dev/null; then
+		kill -TERM "$child" 2>/dev/null || true
+		wait "$child" 2>/dev/null || true
+	fi
+	child=""
+}
+
+trap 'stop_child; exit 0' INT TERM HUP
+
+if [ "$#" -eq 0 ]; then
+	echo "Usage: warp-masque-runner <usque arguments...>" >&2
+	exit 64
+fi
+
+while :; do
+	if ! "$GUARD" once; then
+		logger -t warp-masque "PassWall isolation unavailable; proxy remains stopped" 2>/dev/null || true
+		sleep 2
+		continue
+	fi
+
+	"$@" &
+	child=$!
+	guard_failed=0
+
+	while kill -0 "$child" 2>/dev/null; do
+		sleep 1
+		if ! "$GUARD" once; then
+			logger -t warp-masque "PassWall isolation lost; terminating unprotected proxy" 2>/dev/null || true
+			kill -TERM "$child" 2>/dev/null || true
+			wait "$child" 2>/dev/null || true
+			guard_failed=1
+			child=""
+			break
+		fi
+	done
+
+	[ "$guard_failed" -eq 0 ] || { sleep 2; continue; }
+	wait "$child"
+	rc=$?
+	child=""
+	logger -t warp-masque "usque proxy exited with status $rc; retrying after delay" 2>/dev/null || true
+	sleep 5
+done
