@@ -7,12 +7,16 @@ on:
     paths:
       - 'openwrt/**'
       - 'luci/**'
+      - 'patches/**'
+      - 'scripts/apply-usque-somark.py'
       - '.github/workflows/build-arm.yml'
   push:
     branches: [main]
     paths:
       - 'openwrt/**'
       - 'luci/**'
+      - 'patches/**'
+      - 'scripts/apply-usque-somark.py'
       - 'README.md'
       - 'INSTALL.md'
       - 'ARM-COMPATIBILITY.md'
@@ -80,6 +84,112 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git upstream
           cd upstream
+          python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
+          # Run the real-socket test natively on the Linux CI host before
+          # cross-compiling the patched client for the selected OpenWrt target.
+          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run '^TestMarkedUDPSocketHasExpectedMark          file "$GITHUB_WORKSPACE/usque"
+          if [ '${{ matrix.arch }}' = x86_64 ]; then
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64)'
+          else
+            readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*(AArch64|ARM)'
+          fi
+      - name: Download and verify official OpenWrt SDK
+        env:
+          SDK_VERSION: ${{ matrix.sdk_version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euxo pipefail
+          BASE="https://downloads.openwrt.org/releases/${SDK_VERSION}/targets/${TARGET}"
+          curl -fsSL "$BASE/" -o "$RUNNER_TEMP/sdk-index.html"
+          SDK_FILE="$(grep -oE 'openwrt-sdk-[^\"<> ]+Linux-x86_64\.tar\.zst' "$RUNNER_TEMP/sdk-index.html" | head -n 1)"
+          test -n "$SDK_FILE"
+          curl -fsSL "$BASE/sha256sums" -o "$RUNNER_TEMP/sha256sums"
+          SDK_SHA="$(grep -F "$SDK_FILE" "$RUNNER_TEMP/sha256sums" | head -n 1 | awk '{print $1}')"
+          test "${#SDK_SHA}" -eq 64
+          curl -fL "$BASE/$SDK_FILE" -o "$RUNNER_TEMP/$SDK_FILE"
+          echo "$SDK_SHA  $RUNNER_TEMP/$SDK_FILE" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/openwrt-sdk"
+          tar --zstd -xf "$RUNNER_TEMP/$SDK_FILE" -C "$RUNNER_TEMP/openwrt-sdk" --strip-components=1
+          echo "OPENWRT_SDK=$RUNNER_TEMP/openwrt-sdk" >> "$GITHUB_ENV"
+      - name: Prepare package sources
+        run: |
+          set -euxo pipefail
+          PKG="$OPENWRT_SDK/package/warp-masque"
+          mkdir -p "$PKG/files/usr/bin" "$PKG/files/etc/config" "$PKG/files/etc/init.d"
+          mkdir -p "$PKG/files/usr/libexec" "$PKG/files/usr/lib/lua/luci/controller"
+          mkdir -p "$PKG/files/usr/lib/lua/luci/model/cbi" "$PKG/files/usr/share/licenses/warp-masque"
+          install -m 0755 usque "$PKG/files/usr/bin/usque"
+          install -m 0644 openwrt/files/warp-masque.config "$PKG/files/etc/config/warp-masque"
+          install -m 0755 openwrt/files/warp-masque.init "$PKG/files/etc/init.d/warp-masque"
+          install -m 0755 openwrt/files/warp-masquectl "$PKG/files/usr/libexec/warp-masque"
+          install -m 0644 luci/controller/warp-masque.lua "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
+          install -m 0644 luci/model/cbi/warp-masque.lua "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
+          install -m 0644 LICENSE "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
+          install -m 0644 THIRD_PARTY_NOTICES.md "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
+          cp openwrt/apk/Makefile "$PKG/Makefile"
+      - name: Build native package with matching SDK
+        working-directory: ${{ env.OPENWRT_SDK }}
+        run: |
+          set -euxo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -p luci luci-base
+          make defconfig
+          make package/warp-masque/compile V=s
+          PKG_FILE="$(find bin/packages -type f -name 'warp-masque*.${{ matrix.ext }}' -print -quit)"
+          test -n "$PKG_FILE"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+      - name: Verify package and checksum
+        run: |
+          set -euxo pipefail
+          cd dist
+          PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          test -s "$PACKAGE"
+          if [ '${{ matrix.ext }}' = ipk ]; then
+            # Accept both ar-based and gzip-tar IPK containers.
+            if ar t "$PACKAGE" >/dev/null 2>&1; then
+              ar t "$PACKAGE" | grep -Fx 'debian-binary'
+              ar t "$PACKAGE" | grep -Fx 'control.tar.gz'
+              ar t "$PACKAGE" | grep -Fx 'data.tar.gz'
+              test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
+              ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
+              ar p "$PACKAGE" control.tar.gz | tar -xOzf - | grep -q '^Architecture: '
+              ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+            else
+              gzip -t "$PACKAGE"
+              tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
+              CONTROL_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)control.tar.gz$' | head -n 1)"
+              DATA_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)data.tar.gz$' | head -n 1)"
+              test "$(tar -xzOf "$PACKAGE" "$(tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$' | head -n 1)")" = "2.0"
+              test -n "$CONTROL_MEMBER" && test -n "$DATA_MEMBER"
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -tzf - | grep -E '(^|/)control$'
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+            fi
+          else
+            # OpenWrt 25.12 APK v3 is an ADB container, not a tar archive.
+            APK_TOOL="$OPENWRT_SDK/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            rm -rf extracted-apk
+            mkdir -p extracted-apk
+            "$APK_TOOL" extract --allow-untrusted --destination "$PWD/extracted-apk" "$PACKAGE"
+            test -x extracted-apk/usr/bin/usque
+            readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
+          fi
+      - name: Upload verified ARM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+ -count=1
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           if [ '${{ matrix.arch }}' = x86_64 ]; then
