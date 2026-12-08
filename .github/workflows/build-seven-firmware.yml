@@ -14,7 +14,7 @@ on:
       - '.github/workflows/build.yml'
       - '.github/workflows/build-arm.yml'
   push:
-    branches: [main]
+    branches: [main, feature/openrung-production-logic]
     paths:
       - 'openwrt/**'
       - 'luci/**'
