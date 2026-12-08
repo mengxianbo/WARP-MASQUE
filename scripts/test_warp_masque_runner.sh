@@ -32,7 +32,7 @@ export GUARD_COUNT="$TMP/guard-count"
 export RUNNER_TEST_LOG="$TMP/events"
 export WARP_MASQUE_GUARD="$TMP/guard"
 sh -n "$RUNNER"
-"$RUNNER" "$TMP/mock-usque" &
+sh "$RUNNER" "$TMP/mock-usque" &
 PID=$!
 
 i=0
