@@ -58,6 +58,7 @@ jobs:
         run: |
           set -euxo pipefail
           sh -n openwrt/files/warp-masque-passwall-guard
+          sh -n openwrt/files/warp-masque-runner
           sh -n scripts/test_warp_masque_passwall_guard.sh
           sh scripts/test_warp_masque_passwall_guard.sh
 
@@ -87,6 +88,7 @@ jobs:
           install -m 0755 openwrt/files/warp-masque.init "$PKG/files/etc/init.d/warp-masque"
           install -m 0755 openwrt/files/warp-masquectl "$PKG/files/usr/libexec/warp-masque"
           install -m 0755 openwrt/files/warp-masque-passwall-guard "$PKG/files/usr/libexec/warp-masque-passwall-guard"
+          install -m 0755 openwrt/files/warp-masque-runner "$PKG/files/usr/libexec/warp-masque-runner"
           install -m 0644 luci/controller/warp-masque.lua "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
           install -m 0644 luci/model/cbi/warp-masque.lua "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
           install -m 0644 LICENSE "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
@@ -144,9 +146,11 @@ jobs:
           test -x "$RUNNER_TEMP/ipk-check/etc/init.d/warp-masque"
           test -x "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque"
           test -x "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque-passwall-guard"
+          test -x "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque-runner"
           sh -n "$RUNNER_TEMP/ipk-check/etc/init.d/warp-masque"
           sh -n "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque"
           sh -n "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque-passwall-guard"
+          sh -n "$RUNNER_TEMP/ipk-check/usr/libexec/warp-masque-runner"
           luac5.1 -p "$RUNNER_TEMP/ipk-check/usr/lib/lua/luci/controller/warp-masque.lua"
           luac5.1 -p "$RUNNER_TEMP/ipk-check/usr/lib/lua/luci/model/cbi/warp-masque.lua"
           sha256sum -c dist/SHA256SUMS.txt
