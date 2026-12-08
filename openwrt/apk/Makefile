@@ -4,6 +4,7 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=warp-masque
 PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
+PKGARCH:=x86_64
 
 include $(INCLUDE_DIR)/package.mk
 
