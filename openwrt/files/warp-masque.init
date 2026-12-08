@@ -43,3 +43,6 @@ start_service() {
 	procd_close_instance
 }
 service_triggers() { procd_add_reload_trigger warp-masque; }
+
+# rc.common calls this after procd has stopped all proxy runners.
+service_stopped() { [ -x "$GUARD" ] && "$GUARD" cleanup || true; }
