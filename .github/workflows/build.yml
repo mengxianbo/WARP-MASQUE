@@ -148,9 +148,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
- -count=1
-          go build -trimpath -ldflags="-s -w" -o "$GITHUB_WORKSPACE/usque" .
-
       - name: Assemble existing OpenWrt IPK (unchanged)
         run: |
           set -euxo pipefail
