@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"os/exec"
@@ -177,6 +178,31 @@ func newMarkedHTTPClient() (*http.Client, error) {
 		IdleConnTimeout:       30 * time.Second,
 	}
 	return &http.Client{Transport: transport, Timeout: 45 * time.Second}, nil
+}
+
+// monitorMarkedEgress watches the selected direct-WAN route for the lifetime
+// of the QUIC socket. If the route changes or becomes unverifiable, closing the
+// socket tears down QUIC so MaintainTunnel can reconnect using a fresh route.
+func monitorMarkedEgress(ctx context.Context, endpoint *net.UDPAddr, conn *net.UDPConn) {
+	if endpoint == nil || endpoint.IP == nil || conn == nil { return }
+	expected, err := validateMarkedEgress(endpoint.IP)
+	if err != nil { _ = conn.Close(); return }
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if _, err := conn.SyscallConn(); err != nil { return }
+			current, err := validateMarkedEgress(endpoint.IP)
+			if err != nil || current != expected {
+				log.Printf("WARP-MASQUE direct WAN changed or became invalid; closing QUIC socket (expected dev=%s via=%s src=%s, current=%+v, error=%v)", expected.device, expected.gateway, expected.source, current, err)
+				_ = conn.Close()
+				return
+			}
+		}
+	}
 }
 
 // listenMarkedUDP creates the outer QUIC socket and verifies its mark before
