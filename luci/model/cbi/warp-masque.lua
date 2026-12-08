@@ -51,6 +51,10 @@ local socks = s:option(Value, "socks_port", translate("SOCKS5 端口"))
 socks.datatype = "port"; socks.default = "32500"; socks.rmempty = false
 local http = s:option(Value, "http_port", translate("HTTP CONNECT 端口"))
 http.datatype = "port"; http.default = "32511"; http.rmempty = false
+local bootstrap_dns = s:option(Value, "bootstrap_dns", translate("外层独立 DNS"))
+bootstrap_dns.default = "1.1.1.1 8.8.8.8"
+bootstrap_dns.rmempty = false
+bootstrap_dns.description = translate("仅用于 Cloudflare 注册/密钥 API 的外层引导解析；以空格分隔 IP。查询通过 SO_MARK 0x4f52 的独立 DNS socket 发送，不使用 dnsmasq 上游转发。")
 local log = s:option(ListValue, "log_level", translate("日志等级"))
 log:value("debug", "debug"); log:value("info", "info"); log:value("warn", "warn"); log:value("error", "error")
 log.default = "info"
