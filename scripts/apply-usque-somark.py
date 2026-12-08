@@ -71,4 +71,8 @@ for relative in ("api/socket_mark_linux.go", "api/socket_mark_linux_test.go"):
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
 
-print("Applied pinned usque v1.5.0 SO_MARK patch and real-socket integration test.")
+# Normalize injected Go sources before the pinned upstream build.
+import subprocess
+subprocess.run(["gofmt", "-w", str(root / "api" / "socket_mark_linux.go"), str(root / "api" / "socket_mark_linux_test.go")], check=True)
+
+print("Applied pinned usque v1.5.0 socket-mark, direct-WAN route verification and integration tests.")
