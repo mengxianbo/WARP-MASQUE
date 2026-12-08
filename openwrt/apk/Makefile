@@ -44,6 +44,7 @@ define Package/warp-masque/install
 
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/usr/libexec/warp-masque $(1)/usr/libexec/warp-masque
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/usr/libexec/warp-masque-passwall-guard $(1)/usr/libexec/warp-masque-passwall-guard
 
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/usr/lib/lua/luci/controller/warp-masque.lua $(1)/usr/lib/lua/luci/controller/warp-masque.lua
