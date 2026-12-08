@@ -12,7 +12,7 @@ define Package/warp-masque
   SECTION:=net
   CATEGORY:=Network
   TITLE:=Cloudflare WARP MASQUE proxy for OpenWrt
-  DEPENDS:=+ca-bundle +luci-base
+  DEPENDS:=+ca-bundle +ip-full +luci-base
 endef
 
 define Package/warp-masque/description
