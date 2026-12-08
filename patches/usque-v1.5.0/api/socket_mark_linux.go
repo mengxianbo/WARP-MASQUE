@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os/exec"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -21,6 +22,45 @@ import (
 const WarpSocketMark = 0x4f52
 
 const bootstrapDNSEnv = "WARP_MASQUE_BOOTSTRAP_DNS"
+
+
+type routePath struct { device, gateway string }
+
+func lookupRoute(ip net.IP, marked bool) (routePath, error) {
+ family := "-4"
+ if ip.To4() == nil { family = "-6" }
+ args := []string{"-o", family, "route", "get", ip.String()}
+ if marked { args = append(args, "mark", fmt.Sprintf("0x%x", WarpSocketMark)) }
+ ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+ defer cancel()
+ out, err := exec.CommandContext(ctx, "ip", args...).CombinedOutput()
+ if err != nil { return routePath{}, fmt.Errorf("ip route lookup failed: %w: %s", err, strings.TrimSpace(string(out))) }
+ fields := strings.Fields(string(out))
+ var path routePath
+ for i := 0; i+1 < len(fields); i++ {
+  switch fields[i] {
+  case "dev": path.device = fields[i+1]
+  case "via": path.gateway = fields[i+1]
+  }
+ }
+ if path.device == "" { return routePath{}, fmt.Errorf("route lookup returned no output device: %s", strings.TrimSpace(string(out))) }
+ return path, nil
+}
+
+func validateMarkedEgress(ip net.IP) error {
+ if ip == nil || ip.IsUnspecified() { return fmt.Errorf("cannot validate egress for an unspecified destination") }
+ marked, err := lookupRoute(ip, true)
+ if err != nil { return fmt.Errorf("marked WAN route lookup failed: %w", err) }
+ direct, err := lookupRoute(ip, false)
+ if err != nil { return fmt.Errorf("direct WAN route lookup failed: %w", err) }
+ if marked != direct {
+  return fmt.Errorf("marked route differs from direct WAN route for %s: marked dev=%s via=%s, direct dev=%s via=%s", ip, marked.device, marked.gateway, direct.device, direct.gateway)
+ }
+ iface, err := net.InterfaceByName(marked.device)
+ if err != nil { return fmt.Errorf("selected WAN interface %s does not exist: %w", marked.device, err) }
+ if iface.Flags&net.FlagUp == 0 { return fmt.Errorf("selected WAN interface %s is down", marked.device) }
+ return nil
+}
 
 // markAndVerifySocket applies SO_MARK before connect/bind and reads it back
 // from the actual kernel socket. Returning an error prevents an unmarked
@@ -42,6 +82,13 @@ func markAndVerifySocket(network, address string, raw syscall.RawConn) error {
 	}
 	if socketErr != nil {
 		return fmt.Errorf("apply and verify SO_MARK=0x%x on %s socket %s: %w", WarpSocketMark, network, address, socketErr)
+	}
+	if host, _, err := net.SplitHostPort(address); err == nil {
+		if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil && !ip.IsUnspecified() {
+			if err := validateMarkedEgress(ip); err != nil {
+				return fmt.Errorf("refusing %s connection outside expected direct WAN: %w", network, err)
+			}
+		}
 	}
 	return nil
 }
@@ -121,6 +168,9 @@ func newMarkedHTTPClient() (*http.Client, error) {
 func listenMarkedUDP(ctx context.Context, endpoint *net.UDPAddr) (*net.UDPConn, error) {
 	if endpoint == nil || endpoint.IP == nil {
 		return nil, fmt.Errorf("MASQUE endpoint is missing; refusing an unmarked socket")
+	}
+	if err := validateMarkedEgress(endpoint.IP); err != nil {
+		return nil, fmt.Errorf("refusing MASQUE UDP connection: expected direct WAN route is not verified: %w", err)
 	}
 	network := "udp4"
 	localAddr := "0.0.0.0:0"
