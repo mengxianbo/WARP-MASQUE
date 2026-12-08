@@ -83,7 +83,7 @@ case "${1:-once}" in
 	once) ensure_rules ;;
 	cleanup) cleanup_rules ;;
 	watch)
-		trap 'exit 0' INT TERM
+		trap 'cleanup_rules; exit 0' INT TERM
 		while :; do
 			ensure_rules || log "PassWall isolation is not ready; service should remain stopped"
 			sleep 1
