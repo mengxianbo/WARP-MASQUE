@@ -39,11 +39,11 @@ local mode = s:option(ListValue, "network_mode", translate("网络出口模式")
 mode:value("wan", translate("有 WAN 口：指定 WAN 接口"))
 mode:value("default", translate("没有 WAN 口：使用系统默认出口"))
 mode.default = "default"; mode.rmempty = false
-mode.description = translate("当前仅保存模式选择；指定 WAN 出口绑定与 PassWall 外层连接防回环尚未实现并通过实测。")
+mode.description = translate("外层连接会自动查询并验证内核标记路由与普通路由，确认出口设备后绑定网卡；运行期间持续监控 WAN 路径变化。此选项为兼容保留项，不控制实际出口选择。")
 local wan = s:option(Value, "wan_interface", translate("WAN 逻辑接口名称"))
 wan:depends("network_mode", "wan")
 wan.placeholder = "wan"; wan.default = "wan"
-wan.description = translate("例如 wan 或 pppoe-wan。当前仅保存该值，不代表已强制绑定出口。")
+wan.description = translate("例如 wan 或 pppoe-wan。此字段仅为兼容保留项；实际出口由内核路由自动识别并验证。")
 local bind = s:option(Value, "bind", translate("代理监听地址"))
 bind.default = "127.0.0.1"; bind.rmempty = false
 bind.description = translate("建议保持 127.0.0.1，仅允许路由器本机访问。")
