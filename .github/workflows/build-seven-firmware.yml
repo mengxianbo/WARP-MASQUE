@@ -106,7 +106,6 @@ jobs:
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
 
       - name: Prepare native package in firmware buildroot
         env:
@@ -241,11 +240,6 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
- -count=1
-          go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
-          file "$GITHUB_WORKSPACE/usque"
-          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
-
       - name: Prepare native package in firmware buildroot
         env:
           BOARD: ${{ matrix.arch.board }}
