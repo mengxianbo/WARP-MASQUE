@@ -34,7 +34,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
           # Exercise SO_MARK on a real Linux UDP socket; run with the capability
           # required by Linux before compiling the production binary.
-          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run '^TestMarkedUDPSocketHasExpectedMark
+          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run TestMarkedUDPSocketHasExpectedMark -count=1
       - name: Assemble existing OpenWrt IPK (unchanged)
         run: |
           set -euxo pipefail
