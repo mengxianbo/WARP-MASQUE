@@ -8,6 +8,8 @@ on:
     paths:
       - 'openwrt/**'
       - 'luci/**'
+      - 'patches/**'
+      - 'scripts/apply-usque-somark.py'
       - '.github/workflows/build-seven-firmware.yml'
       - '.github/workflows/build.yml'
       - '.github/workflows/build-arm.yml'
@@ -16,6 +18,8 @@ on:
     paths:
       - 'openwrt/**'
       - 'luci/**'
+      - 'patches/**'
+      - 'scripts/apply-usque-somark.py'
       - '.github/workflows/build-seven-firmware.yml'
       - '.github/workflows/build-arm.yml'
 
@@ -95,6 +99,146 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git usque-src
           cd usque-src
+          python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
+          # Validate the real kernel socket mark natively on the CI host, then
+          # cross-compile the same patched source for each firmware architecture.
+          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run '^TestMarkedUDPSocketHasExpectedMark          file "$GITHUB_WORKSPACE/usque"
+          readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
+
+      - name: Prepare native package in firmware buildroot
+        env:
+          BOARD: ${{ matrix.arch.board }}
+          SUBTARGET: ${{ matrix.arch.subtarget }}
+          ARCH_NAME: ${{ matrix.arch.name }}
+        run: |
+          set -euxo pipefail
+          cd buildroot
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          PKG="$PWD/package/warp-masque"
+          mkdir -p "$PKG/files/usr/bin" "$PKG/files/etc/config" "$PKG/files/etc/init.d"
+          mkdir -p "$PKG/files/usr/libexec" "$PKG/files/usr/lib/lua/luci/controller"
+          mkdir -p "$PKG/files/usr/lib/lua/luci/model/cbi" "$PKG/files/usr/share/licenses/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/usque" "$PKG/files/usr/bin/usque"
+          install -m 0644 "$GITHUB_WORKSPACE/openwrt/files/warp-masque.config" "$PKG/files/etc/config/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/openwrt/files/warp-masque.init" "$PKG/files/etc/init.d/warp-masque"
+          install -m 0755 "$GITHUB_WORKSPACE/openwrt/files/warp-masquectl" "$PKG/files/usr/libexec/warp-masque"
+          install -m 0644 "$GITHUB_WORKSPACE/luci/controller/warp-masque.lua" "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
+          install -m 0644 "$GITHUB_WORKSPACE/luci/model/cbi/warp-masque.lua" "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
+          install -m 0644 "$GITHUB_WORKSPACE/LICENSE" "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
+          install -m 0644 "$GITHUB_WORKSPACE/THIRD_PARTY_NOTICES.md" "$PKG/files/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md"
+          cp "$GITHUB_WORKSPACE/openwrt/apk/Makefile" "$PKG/Makefile"
+          {
+            if [ "$ARCH_NAME" = x86_64 ]; then
+              echo "CONFIG_TARGET_x86=y"
+              echo "CONFIG_TARGET_x86_64=y"
+              echo "CONFIG_TARGET_x86_64_DEVICE_generic=y"
+            else
+              echo "CONFIG_TARGET_armsr=y"
+              echo "CONFIG_TARGET_armsr_$SUBTARGET=y"
+            fi
+            echo "CONFIG_PACKAGE_warp-masque=m"
+          } > .config
+          make defconfig
+          # A full firmware source tree is not an SDK: bootstrap its host tools
+          # and target toolchain before compiling an out-of-tree package.
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
+          # This is a userspace LuCI/proxy package build, not a full firmware image.
+          # Do not let default device profiles pull unrelated kernel-module builds
+          # (for example LEDE's mdio_devres.ko) into this package-only CI job.
+          sed -i -E 's/^CONFIG_ALL_KMODS=y$/# CONFIG_ALL_KMODS is not set/' .config
+          sed -i -E 's/^CONFIG_PACKAGE_(kmod-[A-Za-z0-9_.+-]+)=(m|y)$/# CONFIG_PACKAGE_\1 is not set/' .config
+          if grep -q '^CONFIG_PACKAGE_kmod-' .config; then
+            echo "Kernel module package selections remain enabled; refusing a non-isolated package build."
+            grep '^CONFIG_PACKAGE_kmod-' .config
+            exit 1
+          fi
+          if [ "$ARCH_NAME" = x86_64 ]; then
+            grep -q '^CONFIG_TARGET_x86=y' .config
+            grep -q '^CONFIG_TARGET_x86_64=y' .config
+          else
+            grep -q '^CONFIG_TARGET_armsr=y' .config
+            grep -q "^CONFIG_TARGET_armsr_$SUBTARGET=y" .config
+          fi
+          grep -q '^CONFIG_PACKAGE_warp-masque=m' .config
+
+      - name: Compile package with the firmware native toolchain
+        working-directory: buildroot
+        run: |
+          set -euxo pipefail
+          make -j2 package/warp-masque/compile V=s
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          if grep -q '^CONFIG_USE_APK=y' .config; then EXT=apk; else EXT=ipk; fi
+          PACKAGE="$(find bin/packages -type f -name "warp-masque*.$EXT" -print -quit)"
+          test -n "$PACKAGE"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch.slug }}-${{ matrix.firmware.slug }}.$EXT"
+          {
+            echo "Firmware: ${{ matrix.firmware.name }}"
+            echo "Firmware profile repository: ${{ matrix.firmware.repo }}"
+            echo "Build source: ${{ matrix.firmware.build_repo || matrix.firmware.repo }}"
+            echo "Build branch: ${{ matrix.firmware.build_branch || matrix.firmware.branch }}"
+            echo "Build source commit: $(git rev-parse HEAD)"
+            echo "Target: ${{ matrix.arch.board }}/${{ matrix.arch.subtarget }}"
+            echo "Architecture: ${{ matrix.arch.name }}"
+            echo "Package manager: $EXT"
+            echo "Native package: $(basename "$PACKAGE")"
+          } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA.txt"
+
+      - name: Verify package format, architecture and payload
+        run: |
+          set -euxo pipefail
+          cd dist
+          PACKAGE="$(find . -maxdepth 1 -type f -name 'warp-masque-*' -print -quit)"
+          test -n "$PACKAGE"
+          mkdir -p /tmp/warp-masque-data
+          if [[ "$PACKAGE" == *.ipk ]]; then
+            # Accept both ar-based and gzip-tar IPK containers.
+            if ar t "$PACKAGE" >/dev/null 2>&1; then
+              ar t "$PACKAGE" | grep -Fx debian-binary
+              ar t "$PACKAGE" | grep -Fx control.tar.gz
+              ar t "$PACKAGE" | grep -Fx data.tar.gz
+              test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
+              ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
+              ar p "$PACKAGE" control.tar.gz | tar -xOzf - | grep -q '^Architecture: '
+              ar p "$PACKAGE" data.tar.gz | tar -xz -C /tmp/warp-masque-data
+            else
+              gzip -t "$PACKAGE"
+              tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
+              CONTROL_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)control.tar.gz$' | head -n 1)"
+              DATA_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)data.tar.gz$' | head -n 1)"
+              test "$(tar -xzOf "$PACKAGE" "$(tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$' | head -n 1)")" = "2.0"
+              test -n "$CONTROL_MEMBER" && test -n "$DATA_MEMBER"
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -tzf - | grep -E '(^|/)control$'
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -xz -C /tmp/warp-masque-data
+            fi
+          else
+            # OpenWrt 25.12 APK v3 is an ADB container; use apk-tools, not tar.
+            APK_TOOL="$GITHUB_WORKSPACE/buildroot/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            "$APK_TOOL" extract --allow-untrusted --destination /tmp/warp-masque-data "$PACKAGE"
+          fi
+          test -x /tmp/warp-masque-data/usr/bin/usque
+          readelf -h /tmp/warp-masque-data/usr/bin/usque | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
+          test -s /tmp/warp-masque-data/etc/config/warp-masque
+          test -x /tmp/warp-masque-data/etc/init.d/warp-masque
+          test -x /tmp/warp-masque-data/usr/libexec/warp-masque
+          sh -n /tmp/warp-masque-data/etc/init.d/warp-masque
+          sh -n /tmp/warp-masque-data/usr/libexec/warp-masque
+          luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/controller/warp-masque.lua
+          luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/model/cbi/warp-masque.lua
+          sha256sum "$PACKAGE" > SHA256SUMS.txt
+          cat BUILD-METADATA.txt
+
+      - name: Upload firmware and architecture package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.firmware.slug }}-${{ matrix.arch.slug }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+ -count=1
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
