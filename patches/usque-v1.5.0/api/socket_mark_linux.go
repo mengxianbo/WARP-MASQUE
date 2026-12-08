@@ -58,6 +58,10 @@ func newMarkedDialer(resolver *net.Resolver) *net.Dialer {
 // servers. It deliberately avoids the system dnsmasq stub: dnsmasq's upstream
 // sockets would not inherit this process's SO_MARK.
 func newMarkedResolver(servers []string) (*net.Resolver, error) {
+	return newMarkedResolverAtPort(servers, "53")
+}
+
+func newMarkedResolverAtPort(servers []string, port string) (*net.Resolver, error) {
 	if len(servers) == 0 {
 		return nil, fmt.Errorf("no bootstrap DNS servers configured")
 	}
@@ -76,7 +80,7 @@ func newMarkedResolver(servers []string) (*net.Resolver, error) {
 		StrictErrors: true,
 		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			index := int(next.Add(1)-1) % len(validated)
-			address := net.JoinHostPort(validated[index], "53")
+			address := net.JoinHostPort(validated[index], port)
 			return rawDialer.DialContext(ctx, network, address)
 		},
 	}
