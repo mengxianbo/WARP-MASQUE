@@ -48,18 +48,18 @@ func lookupRoute(ip net.IP, marked bool) (routePath, error) {
  return path, nil
 }
 
-func validateMarkedEgress(ip net.IP) error {
- if ip == nil || ip.IsUnspecified() { return fmt.Errorf("cannot validate egress for an unspecified destination") }
+func validateMarkedEgress(ip net.IP) (routePath, error) {
+ if ip == nil || ip.IsUnspecified() { return routePath{}, fmt.Errorf("cannot validate egress for an unspecified destination") }
  marked, err := lookupRoute(ip, true)
- if err != nil { return fmt.Errorf("marked WAN route lookup failed: %w", err) }
+ if err != nil { return routePath{}, fmt.Errorf("marked WAN route lookup failed: %w", err) }
  direct, err := lookupRoute(ip, false)
- if err != nil { return fmt.Errorf("direct WAN route lookup failed: %w", err) }
+ if err != nil { return routePath{}, fmt.Errorf("direct WAN route lookup failed: %w", err) }
  if marked != direct {
-  return fmt.Errorf("marked route differs from direct WAN route for %s: marked dev=%s via=%s, direct dev=%s via=%s", ip, marked.device, marked.gateway, direct.device, direct.gateway)
+  return routePath{}, fmt.Errorf("marked route differs from direct WAN route for %s: marked dev=%s via=%s src=%s, direct dev=%s via=%s src=%s", ip, marked.device, marked.gateway, marked.source, direct.device, direct.gateway, direct.source)
  }
  iface, err := net.InterfaceByName(marked.device)
- if err != nil { return fmt.Errorf("selected WAN interface %s does not exist: %w", marked.device, err) }
- if iface.Flags&net.FlagUp == 0 { return fmt.Errorf("selected WAN interface %s is down", marked.device) }
+ if err != nil { return routePath{}, fmt.Errorf("selected WAN interface %s does not exist: %w", marked.device, err) }
+ if iface.Flags&net.FlagUp == 0 { return routePath{}, fmt.Errorf("selected WAN interface %s is down", marked.device) }
  return nil
 }
 
@@ -86,9 +86,11 @@ func markAndVerifySocket(network, address string, raw syscall.RawConn) error {
 	}
 	if host, _, err := net.SplitHostPort(address); err == nil {
 		if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil && !ip.IsUnspecified() {
-			if err := validateMarkedEgress(ip); err != nil {
-				return fmt.Errorf("refusing %s connection outside expected direct WAN: %w", network, err)
-			}
+			path, err := validateMarkedEgress(ip)
+			if err != nil { return fmt.Errorf("refusing %s connection outside expected direct WAN: %w", network, err) }
+			if err := bindSocketToDevice(raw, path.device); err != nil { return fmt.Errorf("refusing %s connection: %w", network, err) }
+		} else if ip == nil && host != "" {
+			return fmt.Errorf("refusing %s connection with unresolved remote address %q", network, address)
 		}
 	}
 	return nil
@@ -170,7 +172,8 @@ func listenMarkedUDP(ctx context.Context, endpoint *net.UDPAddr) (*net.UDPConn, 
 	if endpoint == nil || endpoint.IP == nil {
 		return nil, fmt.Errorf("MASQUE endpoint is missing; refusing an unmarked socket")
 	}
-	if err := validateMarkedEgress(endpoint.IP); err != nil {
+	path, err := validateMarkedEgress(endpoint.IP)
+	if err != nil {
 		return nil, fmt.Errorf("refusing MASQUE UDP connection: expected direct WAN route is not verified: %w", err)
 	}
 	network := "udp4"
@@ -179,7 +182,13 @@ func listenMarkedUDP(ctx context.Context, endpoint *net.UDPAddr) (*net.UDPConn, 
 		network = "udp6"
 		localAddr = "[::]:0"
 	}
-	lc := net.ListenConfig{Control: markAndVerifySocket}
+	lc := net.ListenConfig{Control: func(network, address string, raw syscall.RawConn) error {
+		if err := markAndVerifySocket(network, address, raw); err != nil { return err }
+		current, err := validateMarkedEgress(endpoint.IP)
+		if err != nil { return err }
+		if current.device != path.device { return fmt.Errorf("WAN interface changed during socket creation: %s -> %s", path.device, current.device) }
+		return bindSocketToDevice(raw, current.device)
+	}}
 	packetConn, err := lc.ListenPacket(ctx, network, localAddr)
 	if err != nil {
 		return nil, fmt.Errorf("create marked MASQUE UDP socket: %w", err)
