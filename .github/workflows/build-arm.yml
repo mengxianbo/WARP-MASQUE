@@ -2,6 +2,9 @@ name: Build WARP-MASQUE ARM packages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-v2.3.4
 
 permissions:
   contents: read
