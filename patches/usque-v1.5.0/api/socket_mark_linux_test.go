@@ -189,3 +189,30 @@ func TestMarkedEgressIPv6AcceptsSameDirectPolicyRoute(t *testing.T) {
 		t.Fatalf("same IPv6 direct WAN path rejected: %v", err)
 	}
 }
+
+
+func TestMarkedIPv6TCPSocketHasExpectedMark(t *testing.T) {
+	listener, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		conn, acceptErr := listener.Accept()
+		if acceptErr == nil {
+			accepted <- conn
+		}
+	}()
+	conn, err := newMarkedDialer(nil).DialContext(context.Background(), "tcp6", listener.Addr().String())
+	if err != nil {
+		t.Fatalf("create marked IPv6 TCP connection: %v", err)
+	}
+	defer conn.Close()
+	assertRealSocketMark(t, conn)
+	select {
+	case peer := <-accepted:
+		_ = peer.Close()
+	default:
+	}
+}
