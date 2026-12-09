@@ -145,7 +145,95 @@ jobs:
               test "$(ar p "$PACKAGE" debian-binary)" = "2.0"
               ar p "$PACKAGE" control.tar.gz | tar -tzf - | grep -E '(^|/)control$'
               ar p "$PACKAGE" control.tar.gz | tar -xOzf - | grep -q '^Architecture: '
-              ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+              ar p "$PACKAGE" data.tar.gz | tar -tzf - | grep -E '(^|/)usr/bin/usque
+            else
+              gzip -t "$PACKAGE"
+              tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
+              CONTROL_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)control.tar.gz$' | head -n 1)"
+              DATA_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)data.tar.gz$' | head -n 1)"
+              test "$(tar -xzOf "$PACKAGE" "$(tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$' | head -n 1)")" = "2.0"
+              test -n "$CONTROL_MEMBER" && test -n "$DATA_MEMBER"
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -tzf - | grep -E '(^|/)control$'
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque
+            fi
+          else
+            # OpenWrt 25.12 APK v3 is an ADB container, not a tar archive.
+            APK_TOOL="$OPENWRT_SDK/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            rm -rf extracted-apk
+            mkdir -p extracted-apk
+            "$APK_TOOL" extract --allow-untrusted --destination "$PWD/extracted-apk" "$PACKAGE"
+            test -x extracted-apk/usr/bin/usque
+            readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
+          fi
+          if [ '${{ matrix.ext }}' = ipk ]; then PAYLOAD="$RUNNER_TEMP/ipk-check"; else PAYLOAD="$PWD/extracted-apk"; fi
+          test -x "$PAYLOAD/usr/libexec/warp-masque"
+          test -x "$PAYLOAD/usr/libexec/warp-masque-passwall-guard"
+          test -x "$PAYLOAD/usr/libexec/warp-masque-runner"
+          sh -n "$PAYLOAD/etc/init.d/warp-masque"
+          sh -n "$PAYLOAD/usr/libexec/warp-masque"
+          sh -n "$PAYLOAD/usr/libexec/warp-masque-passwall-guard"
+          sh -n "$PAYLOAD/usr/libexec/warp-masque-runner"
+      - name: Upload verified ARM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+              ar p "$PACKAGE" data.tar.gz | tar -xzf - -C "$RUNNER_TEMP/ipk-check"
+            else
+              gzip -t "$PACKAGE"
+              tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
+              CONTROL_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)control.tar.gz$' | head -n 1)"
+              DATA_MEMBER="$(tar -tzf "$PACKAGE" | grep -E '(^|/)data.tar.gz$' | head -n 1)"
+              test "$(tar -xzOf "$PACKAGE" "$(tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$' | head -n 1)")" = "2.0"
+              test -n "$CONTROL_MEMBER" && test -n "$DATA_MEMBER"
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -tzf - | grep -E '(^|/)control$'
+              tar -xzOf "$PACKAGE" "$CONTROL_MEMBER" | tar -xOzf - | grep -q '^Architecture: '
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -tzf - | grep -E '(^|/)usr/bin/usque$'
+            fi
+          else
+            # OpenWrt 25.12 APK v3 is an ADB container, not a tar archive.
+            APK_TOOL="$OPENWRT_SDK/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            rm -rf extracted-apk
+            mkdir -p extracted-apk
+            "$APK_TOOL" extract --allow-untrusted --destination "$PWD/extracted-apk" "$PACKAGE"
+            test -x extracted-apk/usr/bin/usque
+            readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
+          fi
+      - name: Upload verified ARM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+              tar -xzOf "$PACKAGE" "$DATA_MEMBER" | tar -xz -C "$RUNNER_TEMP/ipk-check"
+            fi
+          else
+            # OpenWrt 25.12 APK v3 is an ADB container, not a tar archive.
+            APK_TOOL="$OPENWRT_SDK/staging_dir/host/bin/apk"
+            test -x "$APK_TOOL"
+            rm -rf extracted-apk
+            mkdir -p extracted-apk
+            "$APK_TOOL" extract --allow-untrusted --destination "$PWD/extracted-apk" "$PACKAGE"
+            test -x extracted-apk/usr/bin/usque
+            readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
+          fi
+      - name: Upload verified ARM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+              ar p "$PACKAGE" data.tar.gz | tar -xzf - -C "$RUNNER_TEMP/ipk-check"
             else
               gzip -t "$PACKAGE"
               tar -tzf "$PACKAGE" | grep -E '(^|/)debian-binary$'
