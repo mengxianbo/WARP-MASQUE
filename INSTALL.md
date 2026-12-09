@@ -44,6 +44,14 @@ sh /tmp/warp-masque-install.sh
 
 脚本会自动识别固件、架构和包管理器，从 `v2.3.4-universal` 选择原生资产，下载 `SHA256SUMS.txt` 和软件包，校验通过后安装依赖与插件。识别失败、没有对应资产或校验不通过时会退出，不会使用强制安装参数。
 
+若衍生固件的发行版标识无法自动识别，可先确认真实固件来源，再显式指定系列，例如：
+
+```sh
+WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
+```
+
+允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
+
 **当前开发阶段：** `v2.3.4-universal` 尚未正式发布；原 `v2.3.4` Release 仍是 x86_64 专用包，不要用它安装其他架构。
 
 ## 4. 手动安装
