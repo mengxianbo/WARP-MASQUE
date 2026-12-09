@@ -20,7 +20,11 @@ reg.inputtitle = translate("同意条款并注册")
 reg.inputstyle = "apply"
 reg.description = translate("点击即表示你同意注册时适用的 Cloudflare 服务条款。程序调用 usque v1.5.0 的 --accept-tos 参数自动确认，无需在终端输入 Y。已有设备配置时拒绝覆盖。")
 function reg.write(self, section)
-	sys.call("/usr/libexec/warp-masque register >/dev/null 2>&1")
+	local result = sys.call("/usr/libexec/warp-masque register >/tmp/warp-masque-register.log 2>&1")
+	if result == 0 then
+		sys.call("/etc/init.d/warp-masque enable")
+		sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
+	end
 end
 
 
