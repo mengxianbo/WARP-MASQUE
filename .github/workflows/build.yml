@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Single target: official OpenWrt 24.10.8 x86/64 (r29233-443ec4032a).
+# Release pipeline retrigger after checksum-path correction.
 name: Build WARP-MASQUE - OpenWrt 24.10.8 x86_64
 
 on:
