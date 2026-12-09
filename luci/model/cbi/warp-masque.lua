@@ -8,6 +8,24 @@ local m = Map("warp-masque", translate("WARP MASQUE"),
 local s = m:section(NamedSection, "main", "warp-masque", translate("设备与服务管理"))
 s.addremove = false
 
+
+local service = s:option(Flag, "_service", translate("总服务开关"))
+service.rmempty = false
+service.enabled = "1"
+service.disabled = "0"
+service.description = translate("由你决定是否使用 WARP-MASQUE。开启后启动 SOCKS5 代理；关闭后立即停止代理进程。不会删除设备注册信息、修改 PassWall 配置或改变系统网络路由。")
+function service.cfgvalue()
+	local running = sys.call("ubus call service list '{\"name\":\"warp-masque\"}' 2>/dev/null | grep -q '\"running\": true'") == 0
+	return running and "1" or "0"
+end
+function service.write(self, section, value)
+	if value == "1" then
+		sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
+	else
+		sys.call("/etc/init.d/warp-masque stop >/tmp/warp-masque-stop.log 2>&1")
+	end
+end
+
 local state = s:option(DummyValue, "_state", translate("当前状态"))
 state.rawhtml = false
 function state.cfgvalue()
@@ -22,22 +40,6 @@ function reg.write(self, section)
 	sys.call("/usr/libexec/warp-masque register >/dev/null 2>&1")
 end
 
-local service = s:option(Flag, "_service", translate("代理服务开关"))
-service.rmempty = false
-service.enabled = "1"
-service.disabled = "0"
-service.description = translate("开启或停止本机 SOCKS5 代理。监听地址和端口固定为 127.0.0.1:32500。")
-function service.cfgvalue()
-	local running = sys.call("ubus call service list '{\"name\":\"warp-masque\"}' 2>/dev/null | grep -q '\"running\": true'") == 0
-	return running and "1" or "0"
-end
-function service.write(self, section, value)
-	if value == "1" then
-		sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
-	else
-		sys.call("/etc/init.d/warp-masque stop >/tmp/warp-masque-stop.log 2>&1")
-	end
-end
 
 local enabled = s:option(Flag, "enabled", translate("开机自动启动"))
 enabled.rmempty = false
