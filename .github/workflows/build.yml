@@ -67,7 +67,7 @@ jobs:
           sh scripts/test_warp_masque_runner.sh
           # Guard the product contract: SOCKS5 only, fixed loopback endpoint,
           # and no legacy HTTP CONNECT listener or manual WAN-mode selector.
-          ! grep -R -nE 'http-proxy|32511|network_mode|wan_interface' openwrt/files luci/model/cbi/warp-masque.lua
+          if grep -R -nE 'http-proxy|32511|network_mode|wan_interface' openwrt/files luci/model/cbi/warp-masque.lua; then echo 'Legacy HTTP CONNECT or manual WAN-mode setting found'; exit 1; fi
           grep -Fq 'socks_port="32500"' openwrt/files/warp-masque.init
           grep -Fq 'bootstrap_dns_primary' openwrt/files/warp-masque.init
           grep -Fq 'bootstrap_dns_backup' openwrt/files/warp-masque.init
