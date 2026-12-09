@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
-PKG_VERSION:=2.3.2
+PKG_VERSION:=2.3.3
 PKG_RELEASE:=1
 PKGARCH:=x86_64
 
@@ -56,6 +56,17 @@ define Package/warp-masque/install
 	$(INSTALL_DIR) $(1)/usr/share/licenses/warp-masque
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/usr/share/licenses/warp-masque/LICENSE $(1)/usr/share/licenses/warp-masque/LICENSE
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md $(1)/usr/share/licenses/warp-masque/THIRD_PARTY_NOTICES.md
+endef
+
+define Package/warp-masque/postinst
+#!/bin/sh
+if [ -z "${IPKG_INSTROOT}" ]; then
+	/etc/init.d/warp-masque enable
+	if [ -s /etc/warp-masque/config.json ]; then
+		/etc/init.d/warp-masque start || true
+	fi
+fi
+exit 0
 endef
 
 $(eval $(call BuildPackage,warp-masque))
