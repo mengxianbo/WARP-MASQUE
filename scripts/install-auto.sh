@@ -15,21 +15,29 @@ fail() { echo "错误：$*" >&2; exit 1; }
 ID="${DISTRIB_ID:-}"
 DESC="${DISTRIB_DESCRIPTION:-}"
 VER="${DISTRIB_RELEASE:-}"
-case "$ID $DESC" in
-  *ImmortalWrt*|*immortalwrt*) FIRMWARE="immortalwrt" ;;
-  *iStoreOS*|*istoreos*) FIRMWARE="istoreos" ;;
-  *X-WRT*|*XWRT*|*x-wrt*) FIRMWARE="x-wrt" ;;
-  *KWRT*|*Kwrt*|*kwrt*) FIRMWARE="kwrt" ;;
-  *LEDE*|*lede*) FIRMWARE="lede" ;;
-  *OpenWrt*|*openwrt*)
-    case "$VER" in
-      24.10*) FIRMWARE="openwrt-24.10" ;;
-      25.12*) FIRMWARE="openwrt-25.12" ;;
-      *) fail "当前 OpenWrt 版本 $VER 没有对应的通用构建资产。" ;;
-    esac
-    ;;
-  *) fail "无法识别固件来源：$ID / $DESC。拒绝猜测安装包。" ;;
-esac
+if [ -n "${WARP_MASQUE_FIRMWARE:-}" ]; then
+  case "$WARP_MASQUE_FIRMWARE" in
+    openwrt-24.10|openwrt-25.12|immortalwrt|lede|istoreos|kwrt|x-wrt)
+      FIRMWARE="$WARP_MASQUE_FIRMWARE" ;;
+    *) fail "无效的 WARP_MASQUE_FIRMWARE：$WARP_MASQUE_FIRMWARE" ;;
+  esac
+else
+  case "$ID $DESC" in
+    *ImmortalWrt*|*immortalwrt*) FIRMWARE="immortalwrt" ;;
+    *iStoreOS*|*istoreos*) FIRMWARE="istoreos" ;;
+    *X-WRT*|*XWRT*|*x-wrt*) FIRMWARE="x-wrt" ;;
+    *KWRT*|*Kwrt*|*kwrt*) FIRMWARE="kwrt" ;;
+    *LEDE*|*lede*) FIRMWARE="lede" ;;
+    *OpenWrt*|*openwrt*)
+      case "$VER" in
+        24.10*) FIRMWARE="openwrt-24.10" ;;
+        25.12*) FIRMWARE="openwrt-25.12" ;;
+        *) fail "当前 OpenWrt 版本 $VER 没有对应的通用构建资产。" ;;
+      esac
+      ;;
+    *) fail "无法识别固件来源：$ID / $DESC。拒绝猜测安装包。" ;;
+  esac
+fi
 
 case "$(uname -m)" in
   x86_64) ARCH="x86_64" ;;
