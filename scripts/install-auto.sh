@@ -1,55 +1,84 @@
 #!/bin/sh
-# WARP-MASQUE v2.3.4 official installer
-# Source of truth: https://github.com/mengxianbo/WARP-MASQUE
+# WARP-MASQUE 2.3.4 Universal installer
+# Only installs a native asset whose firmware family, CPU architecture and package manager match.
 set -eu
 
-RELEASE="v2.3.4"
-BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/${RELEASE}"
-FILE="warp-masque_2.3.4-1_x86_64.ipk"
+RELEASE="v2.3.4-universal"
+BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/$RELEASE"
 TMP="/tmp/warp-masque-install"
-mkdir -p "$TMP"
 fail() { echo "错误：$*" >&2; exit 1; }
 
-[ -r /etc/openwrt_release ] || fail "未检测到 OpenWrt 固件。"
+[ -r /etc/openwrt_release ] || fail "未检测到 OpenWrt release 信息。"
+# shellcheck disable=SC1091
 . /etc/openwrt_release
-[ "${DISTRIB_RELEASE:-}" = "24.10.8" ] || fail "仅支持 OpenWrt 24.10.8；当前为 ${DISTRIB_RELEASE:-unknown}。"
-case "${DISTRIB_TARGET:-}" in x86/64|x86_64) ;; *) fail "仅支持 x86/64 target；当前为 ${DISTRIB_TARGET:-unknown}。" ;; esac
-[ "$(uname -m 2>/dev/null || true)" = "x86_64" ] || fail "仅支持 x86_64 CPU。"
-command -v opkg >/dev/null 2>&1 || fail "未找到 opkg；本版本为 IPK 包，不适用于 APK 固件。"
-command -v wget >/dev/null 2>&1 || fail "缺少 wget。"
-command -v sha256sum >/dev/null 2>&1 || fail "缺少 sha256sum，拒绝跳过校验。"
 
+ID="${DISTRIB_ID:-}"
+DESC="${DISTRIB_DESCRIPTION:-}"
+VER="${DISTRIB_RELEASE:-}"
+case "$ID $DESC" in
+  *ImmortalWrt*|*immortalwrt*) FIRMWARE="immortalwrt" ;;
+  *iStoreOS*|*istoreos*) FIRMWARE="istoreos" ;;
+  *X-WRT*|*XWRT*|*x-wrt*) FIRMWARE="x-wrt" ;;
+  *KWRT*|*Kwrt*|*kwrt*) FIRMWARE="kwrt" ;;
+  *LEDE*|*lede*) FIRMWARE="lede" ;;
+  *OpenWrt*|*openwrt*)
+    case "$VER" in
+      24.10*) FIRMWARE="openwrt-24.10" ;;
+      25.12*) FIRMWARE="openwrt-25.12" ;;
+      *) fail "当前 OpenWrt 版本 $VER 没有对应的通用构建资产。" ;;
+    esac
+    ;;
+  *) fail "无法识别固件来源：$ID / $DESC。拒绝猜测安装包。" ;;
+esac
+
+case "$(uname -m)" in
+  x86_64) ARCH="x86_64" ;;
+  aarch64|arm64) ARCH="arm64" ;;
+  armv7l|armv7*) ARCH="arm32" ;;
+  *) fail "暂不支持 CPU 架构：$(uname -m)。" ;;
+esac
+
+if command -v opkg >/dev/null 2>&1; then
+  PM="opkg"; EXT="ipk"
+elif command -v apk >/dev/null 2>&1; then
+  PM="apk"; EXT="apk"
+else
+  fail "未检测到 opkg 或 apk 包管理器。"
+fi
+
+FILE="warp-masque-$ARCH-$FIRMWARE.$EXT"
+mkdir -p "$TMP"
 cd "$TMP"
-wget -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载正式版校验清单失败。"
-wget -O "$FILE" "$BASE/$FILE" || fail "下载正式版 IPK 失败。"
+command -v wget >/dev/null 2>&1 || fail "缺少 wget。"
+command -v sha256sum >/dev/null 2>&1 || fail "缺少 sha256sum。"
+
+echo "固件：$FIRMWARE"
+echo "架构：$ARCH"
+echo "包管理器：$PM"
+echo "安装资产：$FILE"
+echo "版本：$RELEASE"
+
+wget -q -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载校验清单失败；通用版 Release 可能尚未发布。"
+wget -O "$FILE" "$BASE/$FILE" || fail "没有找到匹配的原生安装包：$FILE"
 EXPECTED="$(awk -v f="$FILE" '
   {
-    matched = (index($0, f) > 0 || NF == 1)
-    if (matched) {
-      for (i = 1; i <= NF; i++) {
-        token = $i
-        gsub(/^[*()]+|[,:=]+$/, "", token)
-        if (length(token) == 64 && token !~ /[^0-9a-fA-F]/) {
-          print tolower(token)
-          found = 1
-          exit
-        }
-      }
-    }
+    name=$2; sub(/^\*/, "", name)
+    if (name==f || name=="dist/" f) { print $1; found=1; exit }
   }
   END { if (!found) exit 1 }
-' SHA256SUMS.txt)" || fail "校验清单中没有该 IPK 的有效 SHA256 值。"
+' SHA256SUMS.txt)" || fail "校验清单中不存在 $FILE。"
 printf '%s  %s\n' "$EXPECTED" "$FILE" | sha256sum -c - || fail "SHA256 校验失败，拒绝安装。"
 
-# Some optional feeds (for example kenzo/small) may be unavailable.
-# Continue after a partial index refresh; dependency installation below
-# remains mandatory and will fail safely if required packages are missing.
-if ! opkg update; then
-  echo "警告：部分软件源更新失败，继续检查并安装必需依赖。"
+if [ "$PM" = opkg ]; then
+  opkg update
+  opkg install ca-bundle ip-full luci-base
+  opkg install "./$FILE"
+else
+  apk update
+  apk add ca-bundle ip-full luci-base
+  apk add --allow-untrusted "./$FILE"
 fi
-opkg install ca-bundle ip-full luci-base
-opkg install "./$FILE"
 
-echo "WARP-MASQUE v2.3.4 安装完成。"
-echo "LuCI 入口：服务 → WARP MASQUE"
-echo "安装不会自动注册设备；服务默认关闭，请在 LuCI 中勾选服务开关启动。"
+echo "WARP-MASQUE 2.3.4 Universal 安装完成。"
+echo "入口：LuCI → 服务 → WARP MASQUE"
+echo "安装不会自动注册设备；服务默认关闭。请在 LuCI 页面主动注册并手动开启服务。"
