@@ -60,7 +60,7 @@ endef
 
 define Package/warp-masque/postinst
 #!/bin/sh
-if [ -z "${IPKG_INSTROOT}" ]; then
+if [ -z "$${IPKG_INSTROOT}" ]; then
 	/etc/init.d/warp-masque enable
 	if [ -s /etc/warp-masque/config.json ]; then
 		/etc/init.d/warp-masque start || true
