@@ -1,13 +1,13 @@
-# WARP-MASQUE 2.3.2（OpenWrt 24.10.8 x86_64）
+# WARP-MASQUE 2.3.3（OpenWrt 24.10.8 x86_64）
 
 **正式版目标：OpenWrt 24.10.8 r29233-443ec4032a / x86_64 / IPK。**
 
 - 上游核心：[Diniboy1123/usque v1.5.0](https://github.com/Diniboy1123/usque/tree/v1.5.0)
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
 - 构建工作流：[GitHub Actions](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)
-- 正式版页面：[WARP-MASQUE v2.3.2](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.2)
+- 正式版页面：[WARP-MASQUE v2.3.3](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.3)
 
-> v2.3.2 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。正式版已发布，Release 页面提供 IPK 安装包与 SHA256SUMS.txt 校验文件；以下下载、安装、升级和卸载命令对应实际发布资产。
+> v2.3.3 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。正式版已发布，Release 页面提供 IPK 安装包与 SHA256SUMS.txt 校验文件；以下下载、安装、升级和卸载命令对应实际发布资产。
 
 ## 1. 功能与边界
 
@@ -16,7 +16,7 @@
 - 使用进程内网络栈和 MASQUE/QUIC，不创建 TUN 网卡。
 - 不接管 LAN 默认路由，不修改 DHCP、LAN 网关或用户网络拓扑。
 - 不自动添加、删除或修改 PassWall 节点。
-- 不自动注册 Cloudflare 设备、不自动接受条款、不自动启动代理。
+- 不自动注册 Cloudflare 设备、不自动接受条款；安装后默认启用开机启动，完成设备注册后自动启动代理。
 - 设备注册由用户在 LuCI 中主动点击“同意条款并注册”。
 
 ## 2. LuCI 管理界面
@@ -25,10 +25,9 @@
 
 | 页面项目 | 功能 |
 |---|---|
-| **总服务开关（页面最顶部）** | 由用户决定是否使用 WARP-MASQUE；开启即启动 SOCKS5，关闭即停止代理进程，不删除注册信息、不修改 PassWall 或系统路由 |
 | 当前状态 | 显示注册状态和代理运行状态 |
 | 设备注册 | 用户主动同意条款并注册 |
-| 开机自动启动 | 独立控制开机启动，默认关闭 |
+| 服务启动方式 | 默认启用开机启动；完成设备注册后自动启动 SOCKS5，页面不提供手动关闭开关 |
 | SOCKS5 监听地址 | 固定 `127.0.0.1:32500` |
 | 主 DNS / 备用 DNS | WARP 外层注册和密钥 API 的引导 DNS，支持 IPv4/IPv6 |
 | 日志等级 | debug / info / warn / error |
@@ -54,22 +53,22 @@
 | Target | x86/64 |
 | CPU | x86_64 |
 | 包格式 | IPK / opkg |
-| 安装包 | `warp-masque_2.3.2-1_x86_64.ipk` |
+| 安装包 | `warp-masque_2.3.3-1_x86_64.ipk` |
 | 依赖 | `ca-bundle`、`ip-full`、`luci-base` |
 
 不要将此 IPK 安装到 ARM、OpenWrt 25.12/APK 或其他架构/包管理器的固件。
 
 ## 5. 正式版下载
 
-- Release：[v2.3.2 下载页面](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.2)
-- IPK：[`warp-masque_2.3.2-1_x86_64.ipk`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/warp-masque_2.3.2-1_x86_64.ipk)
-- 校验文件：[`SHA256SUMS.txt`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/SHA256SUMS.txt)
+- Release：[v2.3.3 下载页面](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.3)
+- IPK：[`warp-masque_2.3.3-1_x86_64.ipk`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/warp-masque_2.3.3-1_x86_64.ipk)
+- 校验文件：[`SHA256SUMS.txt`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/SHA256SUMS.txt)
 
 ## 6. 安装命令
 
 ### 6.0 默认安装源（一键安装）
 
-默认安装仓库固定为 **mengxianbo/WARP-MASQUE**。以下命令从该仓库 main 分支获取安装脚本；安装脚本固定下载本仓库 v2.3.2 Release 的 IPK，并先执行 SHA256 校验再安装：
+默认安装仓库固定为 **mengxianbo/WARP-MASQUE**。以下命令从该仓库 main 分支获取安装脚本；安装脚本固定下载本仓库 v2.3.3 Release 的 IPK，并先执行 SHA256 校验再安装：
 
 ```sh
 wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
@@ -95,11 +94,11 @@ opkg print-architecture
 
 ```sh
 cd /tmp
-wget -O warp-masque_2.3.2-1_x86_64.ipk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/warp-masque_2.3.2-1_x86_64.ipk
+wget -O warp-masque_2.3.3-1_x86_64.ipk \
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/warp-masque_2.3.3-1_x86_64.ipk
 wget -O SHA256SUMS.txt \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/SHA256SUMS.txt
-grep 'warp-masque_2.3.2-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/SHA256SUMS.txt
+grep 'warp-masque_2.3.3-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
 ```
 
 必须显示 `OK` 才能继续。
@@ -109,7 +108,7 @@ grep 'warp-masque_2.3.2-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
 ```sh
 opkg update
 opkg install ca-bundle ip-full luci-base
-opkg install /tmp/warp-masque_2.3.2-1_x86_64.ipk
+opkg install /tmp/warp-masque_2.3.3-1_x86_64.ipk
 ```
 
 检查安装文件：
@@ -120,25 +119,25 @@ test -x /usr/libexec/warp-masque && echo "管理程序正常"
 test -x /usr/bin/usque && echo "usque 程序正常"
 ```
 
-安装不会自动注册设备或启动代理。
+安装不会自动注册设备；默认启用开机启动，注册完成后服务会自动启动。
 
 ### 6.4 电脑下载后上传（可选）
 
 电脑下载 IPK 后执行：
 
 ```sh
-scp warp-masque_2.3.2-1_x86_64.ipk root@路由器IP:/tmp/
+scp warp-masque_2.3.3-1_x86_64.ipk root@路由器IP:/tmp/
 ```
 
 路由器 SSH 执行校验和安装：
 
 ```sh
 cd /tmp
-wget -O SHA256SUMS.txt https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/SHA256SUMS.txt
-grep 'warp-masque_2.3.2-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
+wget -O SHA256SUMS.txt https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/SHA256SUMS.txt
+grep 'warp-masque_2.3.3-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
 opkg update
 opkg install ca-bundle ip-full luci-base
-opkg install ./warp-masque_2.3.2-1_x86_64.ipk
+opkg install ./warp-masque_2.3.3-1_x86_64.ipk
 ```
 
 ## 7. 首次使用与服务控制
@@ -147,7 +146,7 @@ opkg install ./warp-masque_2.3.2-1_x86_64.ipk
 2. 点击“同意条款并注册”，主动完成 Cloudflare 设备注册。
 3. 刷新页面确认设备已注册。
 4. 确认 SOCKS5 地址为 `127.0.0.1:32500`。
-5. 在页面最顶部通过「总服务开关」决定是否启用 WARP-MASQUE；关闭时代理进程停止，设备注册信息和其他配置保留。
+5. 设备注册成功后，服务默认启动；路由器重启后自动启动 SOCKS5 代理。LuCI 页面不提供代理服务开关。
 
 命令行启动、停止和开机启动：
 
@@ -159,7 +158,7 @@ opkg install ./warp-masque_2.3.2-1_x86_64.ipk
 # 停止服务
 /etc/init.d/warp-masque stop
 
-# 取消开机启动
+# 保持默认开机启动
 /etc/init.d/warp-masque disable
 ```
 
@@ -203,19 +202,19 @@ cp -a /etc/warp-masque /tmp/warp-masque-backup/ 2>/dev/null || true
 /etc/init.d/warp-masque stop
 ```
 
-下载、校验并升级到 v2.3.2：
+下载、校验并升级到 v2.3.3：
 
 ```sh
 cd /tmp
-wget -O warp-masque_2.3.2-1_x86_64.ipk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/warp-masque_2.3.2-1_x86_64.ipk
+wget -O warp-masque_2.3.3-1_x86_64.ipk \
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/warp-masque_2.3.3-1_x86_64.ipk
 wget -O SHA256SUMS.txt \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.2/SHA256SUMS.txt
-grep 'warp-masque_2.3.2-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
-opkg install /tmp/warp-masque_2.3.2-1_x86_64.ipk
+  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.3/SHA256SUMS.txt
+grep 'warp-masque_2.3.3-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
+opkg install /tmp/warp-masque_2.3.3-1_x86_64.ipk
 ```
 
-不要在升级前删除 `/etc/warp-masque/config.json`，其中保存设备注册凭据。升级后进入 LuCI 检查状态，再由用户决定是否启动代理。
+不要在升级前删除 `/etc/warp-masque/config.json`，其中保存设备注册凭据。安装包默认启用开机启动。升级后进入 LuCI 检查状态；服务默认启用，设备注册成功后自动启动。
 
 ## 10. 卸载命令
 
