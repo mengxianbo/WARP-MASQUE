@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
-PKG_VERSION:=2.3.3
+PKG_VERSION:=2.3.4
 PKG_RELEASE:=1
 PKGARCH:=x86_64
 
@@ -18,7 +18,7 @@ endef
 define Package/warp-masque/description
  Cloudflare WARP MASQUE SOCKS5 proxy with the existing
  Chinese LuCI management interface. This package only repackages the
- project files, with automatic service enablement after installation.
+ project files, with manual LuCI service switch with explicit start/stop and boot enablement.
 endef
 
 define Build/Prepare
@@ -60,11 +60,14 @@ endef
 
 define Package/warp-masque/postinst
 #!/bin/sh
-if [ -z "$${IPKG_INSTROOT}" ]; then
-	/etc/init.d/warp-masque enable
-	if [ -s /etc/warp-masque/config.json ]; then
-		/etc/init.d/warp-masque start || true
+if [ -z "${IPKG_INSTROOT}" ]; then
+	# Service remains disabled until the user enables it in LuCI.
+	if ! uci -q get warp-masque.main.enabled >/dev/null 2>&1; then
+		uci set warp-masque.main.enabled='0'
+		uci commit warp-masque
 	fi
+	/etc/init.d/warp-masque stop >/dev/null 2>&1 || true
+	/etc/init.d/warp-masque disable >/dev/null 2>&1 || true
 fi
 exit 0
 endef
