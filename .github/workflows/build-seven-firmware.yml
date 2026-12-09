@@ -211,6 +211,10 @@ jobs:
           test -x /tmp/warp-masque-data/usr/libexec/warp-masque
           sh -n /tmp/warp-masque-data/etc/init.d/warp-masque
           sh -n /tmp/warp-masque-data/usr/libexec/warp-masque
+          test -x /tmp/warp-masque-data/usr/libexec/warp-masque-passwall-guard
+          test -x /tmp/warp-masque-data/usr/libexec/warp-masque-runner
+          sh -n /tmp/warp-masque-data/usr/libexec/warp-masque-passwall-guard
+          sh -n /tmp/warp-masque-data/usr/libexec/warp-masque-runner
           luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/controller/warp-masque.lua
           luac5.1 -p /tmp/warp-masque-data/usr/lib/lua/luci/model/cbi/warp-masque.lua
           sha256sum "$PACKAGE" > SHA256SUMS.txt
