@@ -16,7 +16,7 @@ define Package/warp-masque
 endef
 
 define Package/warp-masque/description
- Cloudflare WARP MASQUE SOCKS5 and HTTP CONNECT proxy with the existing
+ Cloudflare WARP MASQUE SOCKS5 proxy with the existing
  Chinese LuCI management interface. This package only repackages the
  existing project files; it does not change runtime behavior.
 endef
