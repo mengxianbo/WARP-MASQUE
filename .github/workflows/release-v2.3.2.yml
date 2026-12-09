@@ -1,4 +1,4 @@
-name: Publish WARP-MASQUE 2.3.2
+name: Publish WARP-MASQUE 2.3.3
 
 on:
   workflow_run:
@@ -26,27 +26,31 @@ jobs:
       - name: Verify release package and checksum
         run: |
           set -euxo pipefail
-          test -s release-assets/warp-masque_2.3.2-1_x86_64.ipk
+          test -s release-assets/warp-masque_2.3.3-1_x86_64.ipk
           test -s release-assets/SHA256SUMS.txt
           cd release-assets
           # The build checksum records dist/<filename>; verify against the downloaded basename.
-          awk '$2 ~ /(^|\/)warp-masque_2.3.2-1_x86_64.ipk$/ { print $1 "  warp-masque_2.3.2-1_x86_64.ipk"; found=1 } END { if (!found) exit 1 }' SHA256SUMS.txt | sha256sum -c -
+          awk '$2 ~ /(^|\/)warp-masque_2.3.3-1_x86_64.ipk$/ { print $1 "  warp-masque_2.3.3-1_x86_64.ipk"; found=1 } END { if (!found) exit 1 }' SHA256SUMS.txt | sha256sum -c -
 
       - name: Publish formal release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.2
+          tag_name: v2.3.3
           target_commitish: ${{ github.event.workflow_run.head_sha }}
-          name: WARP-MASQUE 2.3.2（OpenWrt 24.10.8 x86_64）
+          name: WARP-MASQUE 2.3.3（OpenWrt 24.10.8 x86_64）
           draft: false
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
           files: |
-            release-assets/warp-masque_2.3.2-1_x86_64.ipk
+            release-assets/warp-masque_2.3.3-1_x86_64.ipk
             release-assets/SHA256SUMS.txt
           body: |
-            ## WARP-MASQUE 2.3.2 正式版
+            ## WARP-MASQUE 2.3.3 正式版
+
+- 总服务开关已从 LuCI 页面移除；SOCKS5 服务默认启用开机启动。
+- 设备注册成功后自动启动 SOCKS5；重启后按默认启动项自动运行。
+- 固定 SOCKS5：127.0.0.1:32500。
 
             - 目标固件：OpenWrt 24.10.8 r29233-443ec4032a / x86_64。
             - 仅提供固定 SOCKS5：127.0.0.1:32500；移除 HTTP CONNECT。
