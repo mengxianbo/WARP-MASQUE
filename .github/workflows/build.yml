@@ -73,6 +73,9 @@ jobs:
           grep -Fq 'socks_port="32500"' openwrt/files/warp-masque.init
           grep -Fq 'bootstrap_dns_primary' openwrt/files/warp-masque.init
           grep -Fq 'bootstrap_dns_backup' openwrt/files/warp-masque.init
+          grep -Fq 'get_option enabled' openwrt/files/warp-masque.init
+          grep -Fq 's:option(Flag, "enabled"' luci/model/cbi/warp-masque.lua
+          grep -Fq 'warp-masque.main.enabled' luci/model/cbi/warp-masque.lua
 
       - name: Download and verify OpenWrt 24.10.8 x86/64 SDK
         run: |
@@ -118,10 +121,10 @@ jobs:
           PACKAGE="$(find bin/packages -type f -name 'warp-masque_*.ipk' -print -quit)"
           test -n "$PACKAGE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque_2.3.3-1_x86_64.ipk"
-          file "$GITHUB_WORKSPACE/dist/warp-masque_2.3.3-1_x86_64.ipk"
-          test -s "$GITHUB_WORKSPACE/dist/warp-masque_2.3.3-1_x86_64.ipk"
-          sha256sum "$GITHUB_WORKSPACE/dist/warp-masque_2.3.3-1_x86_64.ipk" > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
+          cp "$PACKAGE" "$GITHUB_WORKSPACE/dist/warp-masque_2.3.4-1_x86_64.ipk"
+          file "$GITHUB_WORKSPACE/dist/warp-masque_2.3.4-1_x86_64.ipk"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque_2.3.4-1_x86_64.ipk"
+          sha256sum "$GITHUB_WORKSPACE/dist/warp-masque_2.3.4-1_x86_64.ipk" > "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt"
 
       - name: Install Lua 5.1 syntax checker
         run: |
@@ -134,7 +137,7 @@ jobs:
       - name: Verify IPK metadata and payload
         run: |
           set -euxo pipefail
-          PACKAGE="dist/warp-masque_2.3.3-1_x86_64.ipk"
+          PACKAGE="dist/warp-masque_2.3.4-1_x86_64.ipk"
           test -s "$PACKAGE"
           mkdir -p "$RUNNER_TEMP/ipk-check"
           if ar t "$PACKAGE" >/dev/null 2>&1; then
