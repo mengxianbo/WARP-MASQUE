@@ -36,7 +36,7 @@ opkg install ./warp-masque_2.3.4-1_x86_64.ipk
 /usr/libexec/warp-masque stop
 ```
 
-安装后服务默认关闭，不会自动注册 Cloudflare 设备或启动代理。首次使用进入 **LuCI → 服务 → WARP MASQUE**，主动同意条款并注册；随后通过页面的服务开关手动启动或停止代理。
+安装后服务默认关闭，不会自动注册 Cloudflare 设备或启动代理。首次使用进入 **LuCI → 服务 → WARP MASQUE**，点击“同意条款并注册”；程序会通过 usque `--accept-tos` 自动确认 Cloudflare 条款，无需在终端输入 Y。点击按钮即代表用户授权同意适用条款。注册完成后，再通过页面的服务开关手动启动或停止代理。
 
 ## 升级
 
