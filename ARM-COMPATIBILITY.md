@@ -1,52 +1,35 @@
-# WARP-MASQUE 1.3.0 官方 OpenWrt SDK ARM64 / ARMv7 兼容表
+# WARP-MASQUE 2.3.4 Universal：官方 OpenWrt SDK 架构兼容说明
 
-正式版：<https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v1.3.0>
+本文件只描述 WARP-MASQUE 2.3.4 Universal 的 CPU/target 选择规则。正式安装资产以对应 Release 的文件和 `BUILD-MATRIX-REPORT.md` 为准。
 
-官方 SDK 矩阵包含 22 个包：x86_64 2 个格式、ARM64 5 个 target × 2 格式、ARMv7 5 个 target × 2 格式。七固件额外构建包见 [FIRMWARE-COMPATIBILITY.md](FIRMWARE-COMPATIBILITY.md)。
+## 1. CPU 架构
 
-## 1. 支持架构
-
-| CPU | GO 构建目标 | 支持范围 |
+| CPU | Go 编译目标 | 支持 |
 |---|---|---|
-| x86_64 | linux/amd64 | 支持 |
-| ARM64 | linux/arm64 | 支持 |
-| ARMv7 32 位 | linux/arm，GOARM=7 | 支持 |
-| ARMv6 / ARMv5 | 不构建 | 不支持 |
+| x86_64 | linux/amd64 | 是 |
+| ARM64 | linux/arm64 | 是 |
+| ARMv7 32 位 | linux/arm，GOARM=7 | 是 |
+| ARMv6 / ARMv5 | 不构建 | 否 |
 
-## 2. ARM64 target
+## 2. 官方 OpenWrt target 专用构建
 
-| target/subtarget | IPK 文件 | APK v3 文件 |
+| CPU | target/subtarget | 说明 |
 |---|---|---|
-| armsr/armv8 | warp-masque-arm64-armsr-armv8.ipk | warp-masque-arm64-armsr-armv8.apk |
-| bcm27xx/bcm2712 | warp-masque-arm64-bcm27xx-bcm2712.ipk | warp-masque-arm64-bcm27xx-bcm2712.apk |
-| rockchip/armv8 | warp-masque-arm64-rockchip-armv8.ipk | warp-masque-arm64-rockchip-armv8.apk |
-| mediatek/filogic | warp-masque-arm64-mediatek-filogic.ipk | warp-masque-arm64-mediatek-filogic.apk |
-| mediatek/mt7622 | warp-masque-arm64-mediatek-mt7622.ipk | warp-masque-arm64-mediatek-mt7622.apk |
+| x86_64 | x86/64 | x86_64 generic |
+| ARM64 | armsr/armv8 | ARM64 generic |
+| ARM64 | bcm27xx/bcm2712 | Raspberry Pi 5 |
+| ARM64 | rockchip/armv8 | Rockchip ARM64 |
+| ARM64 | mediatek/filogic | MediaTek Filogic |
+| ARM64 | mediatek/mt7622 | MediaTek MT7622 |
+| ARMv7 | armsr/armv7 | ARMv7 generic |
+| ARMv7 | bcm27xx/bcm2710 | Raspberry Pi 3 |
+| ARMv7 | sunxi/cortexa7 | Allwinner Cortex-A7 |
+| ARMv7 | mediatek/mt7629 | MediaTek MT7629 |
+| ARMv7 | ipq40xx/generic | Qualcomm IPQ40xx |
 
-## 3. ARMv7 target
+每个 target 必须使用与固件版本匹配的 SDK/buildroot 构建。不得把一个 target 的 IPK/APK 仅因 CPU 名称相同就安装到另一个 target。
 
-| target/subtarget | IPK 文件 | APK v3 文件 |
-|---|---|---|
-| armsr/armv7 | warp-masque-arm32-armsr-armv7.ipk | warp-masque-arm32-armsr-armv7.apk |
-| bcm27xx/bcm2710 | warp-masque-arm32-bcm27xx-bcm2710.ipk | warp-masque-arm32-bcm27xx-bcm2710.apk |
-| sunxi/cortexa7 | warp-masque-arm32-sunxi-cortexa7.ipk | warp-masque-arm32-sunxi-cortexa7.apk |
-| mediatek/mt7629 | warp-masque-arm32-mediatek-mt7629.ipk | warp-masque-arm32-mediatek-mt7629.apk |
-| ipq40xx/generic | warp-masque-arm32-ipq40xx-generic.ipk | warp-masque-arm32-ipq40xx-generic.apk |
-
-x86_64 文件名沿用 v1.2.0 命名习惯：
-- warp-masque_1.3.0-1_x86_64.ipk
-- warp-masque_1.3.0-1_x86_64.apk
-
-## 4. 包格式
-
-| 固件分支 | 包管理器 | 格式 |
-|---|---|---|
-| OpenWrt 24.10.x | opkg | IPK |
-| OpenWrt 25.12.x | apk-tools 3.x | APK v3 |
-
-IPK 与 APK v3 不可互换。APK v3 是 OpenWrt 系统软件包，不是 Android APK。
-
-## 5. 设备识别和安装
+## 3. 设备识别
 
 ```sh
 ubus call system board
@@ -57,58 +40,38 @@ command -v opkg || true
 command -v apk || true
 ```
 
-必须同时匹配 target/subtarget、CPU 架构和包管理器。下载对应包及 SHA256SUMS.txt 后执行：
+必须同时核对固件版本、target/subtarget、CPU 架构和包管理器。opkg 使用 IPK，apk-tools 使用 APK v3。禁止互相改扩展名或强制忽略架构检查。
+
+## 4. 安装前校验
+
+从同一 Release 下载对应安装包和 `SHA256SUMS.txt`：
 
 ```sh
-cd /tmp
-grep '完整文件名' SHA256SUMS.txt | sha256sum -c -
+grep '完整安装包文件名' SHA256SUMS.txt | sha256sum -c -
 ```
 
 IPK：
 
 ```sh
 opkg update
-opkg install ca-bundle
-opkg install luci-base
-opkg install ./对应ARM包.ipk
+opkg install ca-bundle ip-full luci-base
+opkg install ./对应的安装包.ipk
 ```
 
-APK：
+APK v3：
 
 ```sh
 apk update
-apk add --allow-untrusted ./对应ARM包.apk
+apk add ca-bundle ip-full luci-base
+apk add --allow-untrusted ./对应的安装包.apk
 ```
 
-## 6. 安装后检查、启动和卸载
+如果系统提示架构不兼容，立即停止。不要使用 `--force-depends`、`--force-architecture`。
 
-```sh
-ls -l /usr/bin/usque /usr/libexec/warp-masque /etc/init.d/warp-masque
-/etc/init.d/warp-masque enable
-uci set warp-masque.main.enabled='1'
-uci commit warp-masque
-/etc/init.d/warp-masque start
-```
+## 5. 功能和验收边界
 
-卸载前停止服务：
-
-```sh
-/etc/init.d/warp-masque stop
-/etc/init.d/warp-masque disable
-```
-
-IPK：
-
-```sh
-opkg remove warp-masque
-```
-
-APK：
-
-```sh
-apk del warp-masque
-```
-
-## 7. 验收边界
-
-官方 ARM SDK 矩阵必须 22 个任务全部通过构建、包格式、文件内容、ELF 架构和 SHA256 检查。构建成功只证明对应 SDK 产物正确，不代表所有树莓派、Rockchip、联发科或 Qualcomm 设备都已完成实机安装、升级、卸载和网络测试。请以设备实际 board 信息和包管理器检查为准。
+- SOCKS5-only，固定 `127.0.0.1:32500`。
+- 不提供 HTTP CONNECT，不创建 TUN，不接管默认路由。
+- IPv4/IPv6 外层 socket 保留 `SO_MARK=0x4f52` 和 PassWall 防回环 guard。
+- 注册由用户在 LuCI 主动发起；服务安装后默认关闭。
+- CI 只能验证构建产物、元数据、ELF 架构和脚本语法。每个设备仍需实测安装、升级、卸载、LuCI、procd、SOCKS5 连通性及 PassWall 外层出口。
