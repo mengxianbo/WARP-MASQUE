@@ -29,6 +29,11 @@ case "${1:-status}" in
       rc=$?
       if [ "$rc" -eq 0 ] && [ -s "$CONFIG_JSON" ]; then
         chmod 600 "$CONFIG_JSON"; echo "注册成功。设备配置已保存。" >> "$LOG"
+        # Start only when the user has explicitly enabled the LuCI service switch.
+        if [ "$(uci -q get warp-masque.main.enabled)" = "1" ]; then
+          "$INIT" enable
+          "$INIT" start >> "$LOG" 2>&1
+        fi
       else
         rm -f "$CONFIG_JSON"; echo "注册失败，退出码：$rc。" >> "$LOG"
       fi
