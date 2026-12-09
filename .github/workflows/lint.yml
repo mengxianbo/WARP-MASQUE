@@ -3,7 +3,7 @@ name: Lint GitHub workflows and installer
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/universal-v2.3.4]
     paths:
       - '.github/workflows/**'
       - 'scripts/install-auto.sh'
