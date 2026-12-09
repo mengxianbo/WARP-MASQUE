@@ -7,7 +7,7 @@
 - 构建工作流：[GitHub Actions](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)
 - 正式版页面：[WARP-MASQUE v2.3.2](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.2)
 
-> v2.3.2 是本轮 SOCKS5-only / IPv6 回归改造后的新版本。旧版 v2.3.1 保留不覆盖。正式版发布由 main 分支构建成功后自动执行；未完成发布前，请勿使用下方 Release 下载命令。
+> v2.3.2 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。正式版已发布，Release 页面提供 IPK 安装包与 SHA256SUMS.txt 校验文件；以下下载、安装、升级和卸载命令对应实际发布资产。
 
 ## 1. 功能与边界
 
