@@ -136,6 +136,7 @@ jobs:
           PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
           sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}.txt"
           test -s "$PACKAGE"
+          mkdir -p "$RUNNER_TEMP/ipk-check"
           if [ '${{ matrix.ext }}' = ipk ]; then
             # Accept both ar-based and gzip-tar IPK containers.
             if ar t "$PACKAGE" >/dev/null 2>&1; then
