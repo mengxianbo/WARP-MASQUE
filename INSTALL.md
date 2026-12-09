@@ -32,10 +32,8 @@ opkg install ./warp-masque_2.3.4-1_x86_64.ipk
 ## 启动与停止
 
 ```sh
-/etc/init.d/warp-masque enable
-/etc/init.d/warp-masque start
-/etc/init.d/warp-masque stop
-/etc/init.d/warp-masque disable
+/usr/libexec/warp-masque start
+/usr/libexec/warp-masque stop
 ```
 
 安装后服务默认关闭，不会自动注册 Cloudflare 设备或启动代理。首次使用进入 **LuCI → 服务 → WARP MASQUE**，主动同意条款并注册；随后通过页面的服务开关手动启动或停止代理。
