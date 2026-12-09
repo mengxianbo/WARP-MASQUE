@@ -123,7 +123,7 @@ jobs:
           PKG_FILE="$(find bin/packages -type f -name 'warp-masque*.${{ matrix.ext }}' -print -quit)"
           test -n "$PKG_FILE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
           file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
           { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
@@ -170,7 +170,7 @@ jobs:
       - name: Upload verified ARM package
         uses: actions/upload-artifact@v4
         with:
-          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}
+          name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
