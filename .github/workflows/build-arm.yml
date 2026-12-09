@@ -105,6 +105,8 @@ jobs:
           install -m 0644 openwrt/files/warp-masque.config "$PKG/files/etc/config/warp-masque"
           install -m 0755 openwrt/files/warp-masque.init "$PKG/files/etc/init.d/warp-masque"
           install -m 0755 openwrt/files/warp-masquectl "$PKG/files/usr/libexec/warp-masque"
+          install -m 0755 openwrt/files/warp-masque-passwall-guard "$PKG/files/usr/libexec/warp-masque-passwall-guard"
+          install -m 0755 openwrt/files/warp-masque-runner "$PKG/files/usr/libexec/warp-masque-runner"
           install -m 0644 luci/controller/warp-masque.lua "$PKG/files/usr/lib/lua/luci/controller/warp-masque.lua"
           install -m 0644 luci/model/cbi/warp-masque.lua "$PKG/files/usr/lib/lua/luci/model/cbi/warp-masque.lua"
           install -m 0644 LICENSE "$PKG/files/usr/share/licenses/warp-masque/LICENSE"
