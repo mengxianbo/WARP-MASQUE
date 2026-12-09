@@ -41,9 +41,13 @@ case "${1:-status}" in
     uci set warp-masque.main.enabled='1'; uci commit warp-masque
     "$INIT" enable; "$INIT" start
     ;;
-  stop) "$INIT" stop ;;
+  stop)
+    uci set warp-masque.main.enabled='0'; uci commit warp-masque
+    "$INIT" stop; "$INIT" disable
+    ;;
   status)
     if [ -s "$CONFIG_JSON" ]; then echo "设备注册：已注册"; else echo "设备注册：未注册"; fi
+    if [ "$(uci -q get warp-masque.main.enabled)" = "1" ]; then echo "服务开关：已开启"; else echo "服务开关：已关闭"; fi
     if ubus call service list '{"name":"warp-masque"}' 2>/dev/null | grep -q '"running": true'; then
       echo "代理服务：运行中（SOCKS5 127.0.0.1:32500）"
     else echo "代理服务：未运行"; fi
