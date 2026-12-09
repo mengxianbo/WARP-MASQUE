@@ -18,7 +18,7 @@ endef
 define Package/warp-masque/description
  Cloudflare WARP MASQUE SOCKS5 proxy with the existing
  Chinese LuCI management interface. This package only repackages the
- existing project files; it does not change runtime behavior.
+ project files, with automatic service enablement after installation.
 endef
 
 define Build/Prepare
