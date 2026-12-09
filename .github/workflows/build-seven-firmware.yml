@@ -132,9 +132,14 @@ jobs:
           # and target toolchain before compiling an out-of-tree package.
           make -j"$(nproc)" tools/install
           make -j"$(nproc)" toolchain/install
+          # A full source checkout does not contain the SDK's prebuilt kernel
+          # metadata. OpenWrt's package dependency graph still stages the kernel
+          # package (modules.builtin/modules.builtin.modinfo), even for a userspace
+          # package with no kmod dependencies. Build the target kernel metadata
+          # once after the toolchain so package/compile can stage it reliably.
+          make -j"$(nproc)" target/linux/compile
           # This is a userspace LuCI/proxy package build, not a full firmware image.
-          # Do not let default device profiles pull unrelated kernel-module builds
-          # (for example LEDE's mdio_devres.ko) into this package-only CI job.
+          # Disable optional kernel modules so unrelated kmods are not pulled in.
           sed -i -E 's/^CONFIG_ALL_KMODS=y$/# CONFIG_ALL_KMODS is not set/' .config
           sed -i -E 's/^CONFIG_PACKAGE_(kmod-[A-Za-z0-9_.+-]+)=(m|y)$/# CONFIG_PACKAGE_\1 is not set/' .config
           if grep -q '^CONFIG_PACKAGE_kmod-' .config; then
