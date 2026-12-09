@@ -66,8 +66,6 @@ if [ -z "${IPKG_INSTROOT}" ]; then
 		uci set warp-masque.main.enabled='0'
 		uci commit warp-masque
 	fi
-	/etc/init.d/warp-masque stop >/dev/null 2>&1 || true
-	/etc/init.d/warp-masque disable >/dev/null 2>&1 || true
 fi
 exit 0
 endef
