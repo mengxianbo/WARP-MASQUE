@@ -124,17 +124,17 @@ jobs:
           test -n "$PKG_FILE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
-          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
-          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
+          file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
+          test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
           { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
           cd "$GITHUB_WORKSPACE/dist"
-          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}.txt"
       - name: Verify package and checksum
         run: |
           set -euxo pipefail
           cd dist
-          PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}.${{ matrix.ext }}"
-          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          PACKAGE="warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
+          sha256sum -c "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}.txt"
           test -s "$PACKAGE"
           if [ '${{ matrix.ext }}' = ipk ]; then
             # Accept both ar-based and gzip-tar IPK containers.
