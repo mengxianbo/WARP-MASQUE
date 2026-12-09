@@ -41,7 +41,12 @@ EXPECTED="$(awk -v f="$FILE" '
 ' SHA256SUMS.txt)" || fail "校验清单中没有该 IPK 的有效 SHA256 值。"
 printf '%s  %s\n' "$EXPECTED" "$FILE" | sha256sum -c - || fail "SHA256 校验失败，拒绝安装。"
 
-opkg update
+# Some optional feeds (for example kenzo/small) may be unavailable.
+# Continue after a partial index refresh; dependency installation below
+# remains mandatory and will fail safely if required packages are missing.
+if ! opkg update; then
+  echo "警告：部分软件源更新失败，继续检查并安装必需依赖。"
+fi
 opkg install ca-bundle ip-full luci-base
 opkg install "./$FILE"
 
