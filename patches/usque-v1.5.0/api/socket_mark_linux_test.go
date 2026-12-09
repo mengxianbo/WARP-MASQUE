@@ -130,3 +130,62 @@ func TestMarkedEgressAcceptsSameDirectWANPath(t *testing.T) {
  t.Setenv("PATH", dir)
  if _, err := validateMarkedEgress(net.ParseIP("203.0.113.9")); err != nil { t.Fatalf("same direct WAN path rejected: %v", err) }
 }
+
+
+func TestMarkedUDPSocketIPv6HasExpectedMark(t *testing.T) {
+	conn, err := listenMarkedUDP(context.Background(), &net.UDPAddr{IP: net.ParseIP("::1")})
+	if err != nil {
+		t.Fatalf("could not create IPv6 MASQUE UDP socket with SO_MARK=0x%x: %v", WarpSocketMark, err)
+	}
+	defer conn.Close()
+	assertRealSocketMark(t, conn)
+}
+
+func TestMarkedBootstrapDNSIPv6SocketHasExpectedMark(t *testing.T) {
+	listener, err := net.ListenPacket("udp6", "[::1]:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	_, portText, err := net.SplitHostPort(listener.LocalAddr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := newMarkedResolverAtPort([]string{"::1"}, portText)
+	if err != nil {
+		t.Fatalf("create IPv6 marked bootstrap resolver: %v", err)
+	}
+	conn, err := resolver.Dial(context.Background(), "udp6", listener.LocalAddr().String())
+	if err != nil {
+		t.Fatalf("create marked IPv6 bootstrap DNS socket: %v", err)
+	}
+	defer conn.Close()
+	assertRealSocketMark(t, conn)
+}
+
+func TestMarkedEgressIPv6RejectsDifferentPolicyRoute(t *testing.T) {
+	dir := t.TempDir()
+	ipcmd := filepath.Join(dir, "ip")
+	script := "#!/bin/sh\ncase \" $* \" in *\" -6 route get \"*) ;; *) echo 'IPv6 route lookup did not use -6' >&2; exit 2 ;; esac\ncase \" $* \" in *\" mark 0x4f52 \"*) echo '2001:db8::9 dev lo src ::1' ;; *) echo '2001:db8::9 via fe80::1 dev lo src ::1' ;; esac\n"
+	if err := os.WriteFile(ipcmd, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	_, err := validateMarkedEgress(net.ParseIP("2001:db8::9"))
+	if err == nil {
+		t.Fatal("expected IPv6 marked-policy route mismatch to fail closed")
+	}
+}
+
+func TestMarkedEgressIPv6AcceptsSameDirectPolicyRoute(t *testing.T) {
+	dir := t.TempDir()
+	ipcmd := filepath.Join(dir, "ip")
+	script := "#!/bin/sh\ncase \" $* \" in *\" -6 route get \"*) echo '2001:db8::9 dev lo src ::1' ;; *) echo 'IPv6 route lookup did not use -6' >&2; exit 2 ;; esac\n"
+	if err := os.WriteFile(ipcmd, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if _, err := validateMarkedEgress(net.ParseIP("2001:db8::9")); err != nil {
+		t.Fatalf("same IPv6 direct WAN path rejected: %v", err)
+	}
+}
