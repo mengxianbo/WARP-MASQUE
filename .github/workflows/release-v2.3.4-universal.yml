@@ -1,0 +1,217 @@
+name: Publish WARP-MASQUE 2.3.4 Universal
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Build WARP-MASQUE ARM packages
+      - Seven-firmware native package build gate
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/universal-v2.3.4')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify both universal build matrices
+        id: gate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branch = 'feature/universal-v2.3.4';
+            const tag = 'v2.3.4-universal';
+
+            try {
+              const old = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+              if (old.data && !old.data.draft && !old.data.prerelease) {
+                core.notice(tag + ' is already published; refusing to overwrite it.');
+                return;
+              }
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
+
+            const head = (await github.rest.repos.getBranch({ owner, repo, branch })).data.commit.sha;
+            const names = ['Build WARP-MASQUE ARM packages', 'Seven-firmware native package build gate'];
+            const response = await github.rest.actions.listWorkflowRunsForRepo({ owner, repo, branch, per_page: 100 });
+            const selected = {};
+            for (const name of names) {
+              const candidates = response.data.workflow_runs
+                .filter(r => r.name === name && r.head_branch === branch)
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+              if (!candidates.length) {
+                core.notice('No run found for ' + name + '; release gate remains closed.');
+                return;
+              }
+              const run = candidates[0];
+              if (run.status !== 'completed' || run.conclusion !== 'success') {
+                core.notice(name + ' has not succeeded: ' + run.status + '/' + run.conclusion);
+                return;
+              }
+              selected[name] = run;
+            }
+
+            const allowed = new Set([
+              'README.md', 'INSTALL.md', 'ARM-COMPATIBILITY.md',
+              'FIRMWARE-COMPATIBILITY.md', 'scripts/install-auto.sh',
+              '.github/workflows/release-v2.3.4-universal.yml'
+            ]);
+            for (const name of names) {
+              const built = selected[name].head_sha;
+              const diff = await github.rest.repos.compareCommits({ owner, repo, base: built, head });
+              if (!['ahead', 'identical'].includes(diff.data.status)) {
+                core.setFailed(name + ' build commit is not an ancestor of the release commit.');
+                return;
+              }
+              const unsafe = (diff.data.files || []).filter(f => !allowed.has(f.filename));
+              if (unsafe.length) {
+                core.setFailed('Non-documentation changes occurred after ' + name + ': ' + unsafe.map(f => f.filename).join(', '));
+                return;
+              }
+            }
+
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: 'tags/' + tag });
+              core.setFailed(tag + ' tag already exists; refusing to reuse it.');
+              return;
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
+
+            core.setOutput('head', head);
+            core.setOutput('arm_run', String(selected[names[0]].id));
+            core.setOutput('seven_run', String(selected[names[1]].id));
+            core.setOutput('arm_sha', selected[names[0]].head_sha);
+            core.setOutput('seven_sha', selected[names[1]].head_sha);
+            core.setOutput('ready', 'true');
+
+      - name: Checkout verified release source
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.gate.outputs.head }}
+
+      - name: Download official OpenWrt SDK matrix
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.gate.outputs.arm_run }}
+          pattern: warp-masque-*
+          path: staging/sdk
+
+      - name: Download seven-firmware matrix
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.gate.outputs.seven_run }}
+          pattern: warp-masque-*
+          path: staging/firmware
+
+      - name: Assemble and verify all 43 packages
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          SOURCE_SHA: ${{ steps.gate.outputs.head }}
+          ARM_RUN_ID: ${{ steps.gate.outputs.arm_run }}
+          SEVEN_RUN_ID: ${{ steps.gate.outputs.seven_run }}
+          ARM_BUILD_SHA: ${{ steps.gate.outputs.arm_sha }}
+          SEVEN_BUILD_SHA: ${{ steps.gate.outputs.seven_sha }}
+        run: |
+          set -euxo pipefail
+          mkdir -p release-assets
+          find staging/sdk staging/firmware -type f \( -name '*.ipk' -o -name '*.apk' \) -print0 |
+            while IFS= read -r -d '' file; do
+              name="$(basename "$file")"
+              test ! -e "release-assets/$name"
+              install -m 0644 "$file" "release-assets/$name"
+            done
+
+          count="$(find release-assets -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
+          test "$count" -eq 43
+
+          # 21 firmware-native packages: seven firmware families x three CPU architectures.
+          for firmware in openwrt-24.10 openwrt-25.12 immortalwrt lede istoreos kwrt x-wrt; do
+            for arch in x86_64 arm64 arm32; do
+              matches="$(find release-assets -maxdepth 1 -type f -name "warp-masque-$arch-$firmware.*" | wc -l)"
+              test "$matches" -eq 1
+            done
+          done
+
+          # 22 official OpenWrt SDK packages, with version-specific filenames.
+          for version in 24.10 25.12; do
+            if [ "$version" = 24.10 ]; then ext=ipk; else ext=apk; fi
+            test -s "release-assets/warp-masque-x86_64-x86-64-openwrt-$version.$ext"
+            for stem in \
+              warp-masque-arm64-armsr-armv8 \
+              warp-masque-arm64-bcm27xx-bcm2712 \
+              warp-masque-arm64-rockchip-armv8 \
+              warp-masque-arm64-mediatek-filogic \
+              warp-masque-arm64-mediatek-mt7622 \
+              warp-masque-arm32-armsr-armv7 \
+              warp-masque-arm32-bcm27xx-bcm2710 \
+              warp-masque-arm32-sunxi-cortexa7 \
+              warp-masque-arm32-mediatek-mt7629 \
+              warp-masque-arm32-ipq40xx-generic; do
+              test -s "release-assets/$stem-openwrt-$version.$ext"
+            done
+          done
+
+          (
+            cd release-assets
+            sha256sum -- *.ipk *.apk > SHA256SUMS.txt
+            sha256sum -c SHA256SUMS.txt
+          )
+
+          cp README.md INSTALL.md ARM-COMPATIBILITY.md FIRMWARE-COMPATIBILITY.md LICENSE THIRD_PARTY_NOTICES.md scripts/install-auto.sh release-assets/
+          {
+            echo '# WARP-MASQUE 2.3.4 Universal build matrix report'
+            echo
+            echo "- Release source: $SOURCE_SHA"
+            echo "- Official SDK matrix run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$ARM_RUN_ID"
+            echo "- Seven-firmware matrix run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SEVEN_RUN_ID"
+            echo "- SDK build commit: $ARM_BUILD_SHA"
+            echo "- Firmware matrix build commit: $SEVEN_BUILD_SHA"
+            echo "- Verified package count: $count (22 official SDK + 21 firmware-native)"
+            echo
+            echo '## Build metadata'
+            find staging/sdk staging/firmware -type f -name 'BUILD-METADATA*.txt' -print | sort |
+              while IFS= read -r file; do
+                echo
+                echo "### $file"
+                cat "$file"
+              done
+          } > release-assets/BUILD-MATRIX-REPORT.md
+
+      - name: Publish immutable universal release
+        if: steps.gate.outputs.ready == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.3.4-universal
+          target_commitish: ${{ steps.gate.outputs.head }}
+          name: WARP-MASQUE 2.3.4 Universal 多固件多架构正式版
+          draft: false
+          prerelease: false
+          make_latest: false
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*
+          body: |
+            # WARP-MASQUE 2.3.4 Universal
+
+            基于 WARP-MASQUE 2.3.4，按固件 buildroot、CPU 架构和原生包管理器分别构建。仅在 22 个官方 OpenWrt SDK 任务与 21 个七固件矩阵任务全部成功、43 个软件包资产齐全且 SHA256 校验通过后发布。
+
+            支持固件：OpenWrt 24.10 / 25.12、ImmortalWrt、LEDE、iStoreOS、KWRT、X-WRT。
+            支持 CPU：x86_64、ARM64、ARMv7。ARMv5/ARMv6 不支持。
+
+            包格式以每个构建任务元数据为准：IPK/opkg 与 APK v3/apk-tools 不可互换。安装前阅读本 Release 的 INSTALL.md、ARM-COMPATIBILITY.md 和 FIRMWARE-COMPATIBILITY.md，并核对 target/subtarget、Architecture 与 SHA256。
+
+            功能保持 2.3.4：SOCKS5-only 127.0.0.1:32500、SO_MARK 0x4f52、IPv4/IPv6、PassWall 外层连接 guard、LuCI 手动服务开关；不创建 TUN、不接管默认路由、不自动修改 PassWall 节点。设备注册由用户主动发起。
+
+            CI 构建成功不等于实体设备网络验收通过。请在目标设备验证安装、升级、卸载、LuCI、SOCKS5 和 PassWall 外层出口。
