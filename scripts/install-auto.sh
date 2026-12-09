@@ -1,11 +1,11 @@
 #!/bin/sh
-# WARP-MASQUE v2.3.2 official installer
+# WARP-MASQUE v2.3.3 official installer
 # Source of truth: https://github.com/mengxianbo/WARP-MASQUE
 set -eu
 
-RELEASE="v2.3.2"
+RELEASE="v2.3.3"
 BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/${RELEASE}"
-FILE="warp-masque_2.3.2-1_x86_64.ipk"
+FILE="warp-masque_2.3.3-1_x86_64.ipk"
 TMP="/tmp/warp-masque-install"
 mkdir -p "$TMP"
 fail() { echo "错误：$*" >&2; exit 1; }
@@ -29,6 +29,6 @@ opkg update
 opkg install ca-bundle ip-full luci-base
 opkg install "./$FILE"
 
-echo "WARP-MASQUE v2.3.2 安装完成。"
+echo "WARP-MASQUE v2.3.3 安装完成。"
 echo "LuCI 入口：服务 → WARP MASQUE"
-echo "安装不会自动注册设备或启动代理。"
+echo "安装不会自动注册设备；默认启用开机启动，设备注册成功后自动启动代理。"
