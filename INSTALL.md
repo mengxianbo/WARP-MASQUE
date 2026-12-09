@@ -185,13 +185,13 @@ uci set warp-masque.main.enabled='0'
 uci commit warp-masque
 ```
 
-默认 SOCKS5 127.0.0.1:32500；HTTP CONNECT 127.0.0.1:32511。
+仅提供 SOCKS5：127.0.0.1:32500（固定，不可修改）。HTTP CONNECT 已取消。
 
 查看：
 
 ```sh
 ps | grep '[u]sque'
-netstat -lntp 2>/dev/null | grep -E '32500|32511'
+netstat -lntp 2>/dev/null | grep -F '32500'
 logread -e warp-masque
 ```
 
@@ -199,7 +199,6 @@ logread -e warp-masque
 
 ```sh
 curl -v -x socks5h://127.0.0.1:32500 https://www.cloudflare.com/cdn-cgi/trace
-curl -v -x http://127.0.0.1:32511 https://www.cloudflare.com/cdn-cgi/trace
 ```
 
 本机代理可用不代表 PassWall 外层连接防回环通过。
@@ -265,3 +264,10 @@ PassWall 节点若曾由用户手动添加，须自行到 PassWall 页面删除�
 - LuCI 菜单缺失：确认 luci-base 已安装，重启 rpcd 并重新登录。
 - 服务启动失败：检查注册配置、logread -e warp-masque 和 /var/run/warp-masque 日志。
 - 构建成功不等于实体设备实测。PassWall 外层连接防回环未实测通过前，不要作为全网正式出口。
+
+
+## 14. IPv6、DNS 与出口保护
+
+LuCI 中的“主 DNS”和“备用 DNS”只用于 WARP 外层注册/密钥 API 引导解析。支持 IPv4 或 IPv6 地址；备用 DNS 可留空。DNS 套接字必须实际设置并读回 SO_MARK 0x4f52，失败时服务拒绝建立未保护的连接。
+
+外层 WAN 出口由内核对目标地址分别执行 IPv4/IPv6 标记路由和普通路由查询自动识别，并验证两条路径一致、接口存在且处于 UP 状态。运行期间持续监控 QUIC 出口；路径变化或无法验证时会关闭隧道套接字并触发重连。自动化测试覆盖 IPv4/IPv6 路由差异、真实 UDP/DNS/TCP 套接字标记读回；实体路由器上的 IPv6 连通性仍需结合运营商 IPv6 和防火墙环境实测。
