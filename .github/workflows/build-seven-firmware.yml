@@ -3,6 +3,9 @@ name: Seven-firmware native package build gate
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-v2.3.4
 
 permissions:
   contents: read
