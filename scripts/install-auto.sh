@@ -22,7 +22,23 @@ command -v sha256sum >/dev/null 2>&1 || fail "缺少 sha256sum，拒绝跳过校
 cd "$TMP"
 wget -O SHA256SUMS.txt "$BASE/SHA256SUMS.txt" || fail "下载正式版校验清单失败。"
 wget -O "$FILE" "$BASE/$FILE" || fail "下载正式版 IPK 失败。"
-EXPECTED="$(awk -v f="$FILE" '$2==f || $2=="dist/"f || $2=="*"f {print $1; found=1; exit} END {if (!found) exit 1}' SHA256SUMS.txt)" || fail "校验清单中没有该 IPK。"
+EXPECTED="$(awk -v f="$FILE" '
+  {
+    matched = (index($0, f) > 0 || NF == 1)
+    if (matched) {
+      for (i = 1; i <= NF; i++) {
+        token = $i
+        gsub(/^[*()]+|[,:=]+$/, "", token)
+        if (length(token) == 64 && token !~ /[^0-9a-fA-F]/) {
+          print tolower(token)
+          found = 1
+          exit
+        }
+      }
+    }
+  }
+  END { if (!found) exit 1 }
+' SHA256SUMS.txt)" || fail "校验清单中没有该 IPK 的有效 SHA256 值。"
 printf '%s  %s\n' "$EXPECTED" "$FILE" | sha256sum -c - || fail "SHA256 校验失败，拒绝安装。"
 
 opkg update
