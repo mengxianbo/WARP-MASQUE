@@ -35,7 +35,6 @@ jobs:
       - name: Publish formal release
         uses: softprops/action-gh-release@v2
         with:
-          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: v2.3.3
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           name: WARP-MASQUE 2.3.3（OpenWrt 24.10.8 x86_64）
