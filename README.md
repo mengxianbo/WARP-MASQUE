@@ -16,8 +16,8 @@
 
 WARP-MASQUE 基于 usque v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE 代理，并保留中文 LuCI 管理界面。
 
-- SOCKS5 代理：默认监听 `127.0.0.1:32500`
-- HTTP CONNECT 代理：默认监听 `127.0.0.1:32511`
+- 仅提供 SOCKS5 代理：固定监听 `127.0.0.1:32500`，不可修改。
+- 不提供 HTTP CONNECT 服务。
 - 使用进程内网络栈和 MASQUE/QUIC；不创建 TUN 网卡。
 - 不接管 LAN 默认路由，不修改系统默认路由、DHCP、LAN 网关或用户网络拓扑。
 - 不自动添加、删除或修改 PassWall 节点，不自动暂停 PassWall。
@@ -34,14 +34,11 @@ WARP-MASQUE 基于 usque v1.5.0，为 OpenWrt 提供 Cloudflare WARP MASQUE 代�
 |---|---|
 | 当前状态 | 显示设备注册状态、代理服务状态及可用的最近注册日志 |
 | 设备注册 | 点击“同意条款并注册”，由用户主动发起 Cloudflare 注册 |
-| 启动代理 | 启动 SOCKS5 与 HTTP CONNECT 两个本机代理进程 |
-| 停止服务 | 停止代理服务 |
-| 开机启用代理 | 控制是否在路由器启动时运行代理；默认关闭 |
-| 网络出口模式 / WAN 逻辑接口名称 | 兼容保留的配置项；当前外层出口实际由内核路由自动识别，不能把手工填写的接口名称当作已强制绑定的证明 |
-| 代理监听地址 | 默认 `127.0.0.1`，建议保持仅本机访问 |
-| SOCKS5 端口 | 默认 `32500` |
-| HTTP CONNECT 端口 | 默认 `32511` |
-| 外层独立 DNS | Cloudflare 注册与密钥 API 使用的引导 DNS，默认 `1.1.1.1 8.8.8.8` |
+| 代理服务开关 | 即时启动或停止唯一的 SOCKS5 代理 |
+| 开机自动启动 | 独立控制路由器启动时是否运行代理；默认关闭 |
+| SOCKS5 监听地址 | 固定 `127.0.0.1:32500`，只读，不可修改 |
+| 主 DNS / 备用 DNS | WARP 外层注册与密钥 API 使用的引导 DNS，默认 `1.1.1.1` / `8.8.8.8`；支持 IPv4/IPv6 |
+| 网络出口 | 自动查询内核 IPv4/IPv6 标记路由并验证 WAN 路径，无需手动选择主路由或旁路由模式 |
 | 日志等级 | debug / info / warn / error |
 
 **注册安全：** 点击注册即表示用户同意注册时适用的 Cloudflare 服务条款。程序使用 usque v1.5.0 的 `--accept-tos` 参数执行非交互注册。若已有设备配置，程序拒绝重复覆盖，以保护现有密钥和账户信息。
@@ -170,7 +167,7 @@ opkg install ./warp-masque_2.3.1-1_x86_64.ipk
 2. 打开 **服务 → WARP MASQUE**。
 3. 点击 **同意条款并注册**，主动完成 Cloudflare 设备注册。
 4. 等待注册结束，刷新页面确认设备状态为已注册。
-5. 确认监听地址为 `127.0.0.1`，端口为 SOCKS5 `32500`、HTTP CONNECT `32511`。
+5. 确认 SOCKS5 监听地址固定为 `127.0.0.1:32500`。
 6. 用户确认后再点击 **启动代理**。
 
 注册成功不会自动启动代理；安装完成也不会自动注册或启动。
@@ -208,13 +205,7 @@ uci commit warp-masque
 curl -v -x socks5h://127.0.0.1:32500 https://www.cloudflare.com/cdn-cgi/trace
 ```
 
-测试 HTTP CONNECT：
-
-```sh
-curl -v -x http://127.0.0.1:32511 https://www.cloudflare.com/cdn-cgi/trace
-```
-
-这两项只检查本机代理是否可用，不能单独证明外层连接已从预期 WAN 直连，也不能证明 PassWall 防回环实机验收完成。
+此测试只检查本机 SOCKS5 是否可用，不能单独证明外层连接已从预期 WAN 直连，也不能证明 PassWall 防回环实机验收完成。
 
 ## 10. 状态与日志排查
 
@@ -295,7 +286,7 @@ rm -f /etc/config/warp-masque
 rm -rf /var/run/warp-masque
 ```
 
-如果用户曾手动把 SOCKS5/HTTP 代理添加到 PassWall，需自行在 PassWall 页面删除对应节点；本插件不会自动修改 PassWall 节点或规则。
+如果用户曾手动把 SOCKS5 代理添加到 PassWall，需自行在 PassWall 页面删除对应节点；本插件不会自动修改 PassWall 节点或规则。
 
 ## 13. 安全与项目边界
 
@@ -304,3 +295,8 @@ rm -rf /var/run/warp-masque
 - 不要公开分享 `/etc/warp-masque/config.json`、私钥、令牌或完整敏感日志。
 - 不要把 CI 成功、代理连通或单次路由查询当成完整实机验收。
 - 当前目标仅为 OpenWrt 24.10.8 x86/64；其他固件和架构不在本分支本轮构建范围内。
+
+
+## 14. IPv6、DNS 与固定代理端口
+
+本版本只保留 SOCKS5 `127.0.0.1:32500`，不再启动 HTTP CONNECT。监听地址与端口在界面中只读固定。外层 UDP/QUIC、TCP 与 DNS 套接字均要求设置并读取验证 SO_MARK `0x4f52`；IPv6 UDP、TCP、DNS 以及 IPv6 策略路由差异已加入自动化回归测试。主 DNS 与备用 DNS 通过独立标记套接字访问，备用地址可留空。自动识别 WAN 出口时分别查询 IPv4/IPv6 的标记路由和普通路由，路径不一致或接口不可用时 fail closed。
