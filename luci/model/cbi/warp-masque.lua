@@ -3,11 +3,29 @@
 -- This file is part of WARP-MASQUE for OpenWrt.
 
 local sys = require "luci.sys"
+local uci = require "luci.model.uci".cursor()
 local m = Map("warp-masque", translate("WARP MASQUE"),
 	translate("Cloudflare WARP MASQUE 本机 SOCKS5 代理。仅使用进程内网络栈，不创建系统 TUN 网卡，也不接管 LAN 默认路由。") .. " — " .. translate("Copyright (C) 2026 mengxianbo。此项目按 GNU GPL-3.0-only 发布；可依该许可证复制、修改和再发布。软件不提供任何担保。许可证全文见项目仓库 LICENSE 文件。"))
 local s = m:section(NamedSection, "main", "warp-masque", translate("设备与服务管理"))
 s.addremove = false
 
+local enabled = s:option(Flag, "enabled", translate("WARP-MASQUE 服务开关"))
+enabled.rmempty = false
+enabled.default = "0"
+enabled.description = translate("勾选立即启动服务并启用开机自启；取消勾选立即停止服务并关闭开机自启。未注册设备时，开启后会等待完成注册。")
+
+m.on_after_commit = function(self)
+	local value = uci:get("warp-masque", "main", "enabled") or "0"
+	if value == "1" then
+		sys.call("/etc/init.d/warp-masque enable")
+		if sys.call("test -s /etc/warp-masque/config.json") == 0 then
+			sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
+		end
+	else
+		sys.call("/etc/init.d/warp-masque stop >/tmp/warp-masque-stop.log 2>&1")
+		sys.call("/etc/init.d/warp-masque disable")
+	end
+end
 
 local state = s:option(DummyValue, "_state", translate("当前状态"))
 state.rawhtml = false
@@ -18,15 +36,14 @@ end
 local reg = s:option(Button, "_register", translate("设备注册"))
 reg.inputtitle = translate("同意条款并注册")
 reg.inputstyle = "apply"
-reg.description = translate("点击即表示你同意注册时适用的 Cloudflare 服务条款。程序调用 usque v1.5.0 的 --accept-tos 参数自动确认，无需在终端输入 Y。已有设备配置时拒绝覆盖。")
+reg.description = translate("点击即表示你同意注册时适用的 Cloudflare 服务条款。程序调用 usque v1.5.0 的 --accept-tos 参数自动确认，无需在终端输入 Y。已有设备配置时拒绝覆盖。注册完成后，仅当服务开关已勾选时才自动启动。")
 function reg.write(self, section)
 	local result = sys.call("/usr/libexec/warp-masque register >/tmp/warp-masque-register.log 2>&1")
-	if result == 0 then
+	if result == 0 and uci:get("warp-masque", "main", "enabled") == "1" then
 		sys.call("/etc/init.d/warp-masque enable")
 		sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
 	end
 end
-
 
 local addr = s:option(DummyValue, "_listen", translate("SOCKS5 监听地址"))
 function addr.cfgvalue()
