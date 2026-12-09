@@ -15,6 +15,9 @@ on:
       - 'scripts/apply-usque-somark.py'
       - 'scripts/test_warp_masque_passwall_guard.sh'
       - 'scripts/test_warp_masque_runner.sh'
+      - 'README.md'
+      - 'INSTALL.md'
+      - '.github/workflows/release-v2.3.2.yml'
       - '.github/workflows/build.yml'
 
 permissions:
