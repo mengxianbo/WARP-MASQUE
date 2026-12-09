@@ -67,6 +67,18 @@
 
 ## 6. 安装命令
 
+### 6.0 默认安装源（一键安装）
+
+默认安装仓库固定为 **mengxianbo/WARP-MASQUE**。以下命令从该仓库 main 分支获取安装脚本；安装脚本固定下载本仓库 v2.3.2 Release 的 IPK，并先执行 SHA256 校验再安装：
+
+```sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+chmod 755 /tmp/warp-masque-install.sh
+sh /tmp/warp-masque-install.sh
+```
+
+脚本仅支持本文标明的 OpenWrt 24.10.8 x86/64 IPK 目标；固件版本、target、CPU 架构或包管理器不匹配时会停止，不会强制安装。
+
 ### 6.1 确认固件
 
 SSH 登录路由器执行：
