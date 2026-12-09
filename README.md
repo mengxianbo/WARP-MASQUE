@@ -7,7 +7,7 @@
 - 构建工作流：[GitHub Actions](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)
 - 正式版页面：[WARP-MASQUE v2.3.3](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.3)
 
-> v2.3.3 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。正式版已发布，Release 页面提供 IPK 安装包与 SHA256SUMS.txt 校验文件；以下下载、安装、升级和卸载命令对应实际发布资产。
+> v2.3.3 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。构建通过后将发布 IPK 安装包与 SHA256SUMS.txt 校验文件；发布完成前请勿使用下方 v2.3.3 下载链接。
 
 ## 1. 功能与边界
 
@@ -158,8 +158,8 @@ opkg install ./warp-masque_2.3.3-1_x86_64.ipk
 # 停止服务
 /etc/init.d/warp-masque stop
 
-# 保持默认开机启动
-/etc/init.d/warp-masque disable
+# 如需手动取消开机启动，可执行以下命令（默认不需要）
+# /etc/init.d/warp-masque disable
 ```
 
 ## 8. 代理与路由检查
