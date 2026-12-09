@@ -145,8 +145,8 @@ jobs:
           done
 
           # 22 official OpenWrt SDK packages, with version-specific filenames.
-          for version in 24.10 25.12; do
-            if [ "$version" = 24.10 ]; then ext=ipk; else ext=apk; fi
+          for version in 24.10.8 25.12.6; do
+            if [ "$version" = 24.10.8 ]; then ext=ipk; else ext=apk; fi
             test -s "release-assets/warp-masque-x86_64-x86-64-openwrt-$version.$ext"
             for stem in \
               warp-masque-arm64-armsr-armv8 \
