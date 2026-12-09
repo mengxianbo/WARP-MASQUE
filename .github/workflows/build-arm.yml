@@ -2,21 +2,6 @@ name: Build WARP-MASQUE ARM packages
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'openwrt/**'
-      - 'luci/**'
-      - '.github/workflows/build-arm.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'openwrt/**'
-      - 'luci/**'
-      - 'README.md'
-      - 'INSTALL.md'
-      - 'ARM-COMPATIBILITY.md'
-      - '.github/workflows/build-arm.yml'
 
 permissions:
   contents: read
@@ -80,6 +65,10 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git upstream
           cd upstream
+          python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
+          # Run the real-socket test natively on the Linux CI host before
+          # cross-compiling the patched client for the selected OpenWrt target.
+          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run TestMarkedUDPSocketHasExpectedMark -count=1
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           if [ '${{ matrix.arch }}' = x86_64 ]; then

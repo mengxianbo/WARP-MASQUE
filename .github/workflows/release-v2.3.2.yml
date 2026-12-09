@@ -1,0 +1,57 @@
+name: Publish WARP-MASQUE 2.3.2
+
+on:
+  workflow_run:
+    workflows:
+      - Build WARP-MASQUE - OpenWrt 24.10.8 x86_64
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download verified build artifact
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: warp-masque-openwrt-24.10.8-r29233-x86_64
+          path: release-assets
+
+      - name: Verify release package and checksum
+        run: |
+          set -euxo pipefail
+          test -s release-assets/warp-masque_2.3.2-1_x86_64.ipk
+          test -s release-assets/SHA256SUMS.txt
+          cd release-assets
+          grep 'warp-masque_2.3.2-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
+
+      - name: Publish formal release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.3.2
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: WARP-MASQUE 2.3.2（OpenWrt 24.10.8 x86_64）
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/warp-masque_2.3.2-1_x86_64.ipk
+            release-assets/SHA256SUMS.txt
+          body: |
+            ## WARP-MASQUE 2.3.2 正式版
+
+            - 目标固件：OpenWrt 24.10.8 r29233-443ec4032a / x86_64。
+            - 仅提供固定 SOCKS5：127.0.0.1:32500；移除 HTTP CONNECT。
+            - 加入 IPv6 UDP、TCP、DNS socket SO_MARK 实测回归测试。
+            - 验证 IPv4/IPv6 标记路由与普通路由路径；不一致时 fail closed。
+            - 保留 PassWall 外层连接隔离逻辑；不自动改写用户默认路由或 PassWall 节点。
+            - 附件包含通过 Actions 构建及校验的 IPK 和 SHA256SUMS.txt。
+
+            安装、升级、卸载命令请参阅仓库 README.md。CI 通过不等于实体设备 WAN 出口与 PassWall 防回环实机验收完成。

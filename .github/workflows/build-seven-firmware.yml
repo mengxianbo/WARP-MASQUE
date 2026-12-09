@@ -3,21 +3,6 @@ name: Seven-firmware native package build gate
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'openwrt/**'
-      - 'luci/**'
-      - '.github/workflows/build-seven-firmware.yml'
-      - '.github/workflows/build.yml'
-      - '.github/workflows/build-arm.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'openwrt/**'
-      - 'luci/**'
-      - '.github/workflows/build-seven-firmware.yml'
-      - '.github/workflows/build-arm.yml'
 
 permissions:
   contents: read
@@ -95,6 +80,10 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch v1.5.0 https://github.com/Diniboy1123/usque.git usque-src
           cd usque-src
+          python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
+          # Validate the real kernel socket mark natively on the CI host, then
+          # cross-compile the same patched source for each firmware architecture.
+          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run TestMarkedUDPSocketHasExpectedMark -count=1
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'

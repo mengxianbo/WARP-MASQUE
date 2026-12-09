@@ -2,8 +2,9 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
-PKG_VERSION:=1.3.0
+PKG_VERSION:=2.3.2
 PKG_RELEASE:=1
+PKGARCH:=x86_64
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -11,11 +12,11 @@ define Package/warp-masque
   SECTION:=net
   CATEGORY:=Network
   TITLE:=Cloudflare WARP MASQUE proxy for OpenWrt
-  DEPENDS:=+ca-bundle +luci-base
+  DEPENDS:=+ca-bundle +ip-full +luci-base
 endef
 
 define Package/warp-masque/description
- Cloudflare WARP MASQUE SOCKS5 and HTTP CONNECT proxy with the existing
+ Cloudflare WARP MASQUE SOCKS5 proxy with the existing
  Chinese LuCI management interface. This package only repackages the
  existing project files; it does not change runtime behavior.
 endef
@@ -43,6 +44,8 @@ define Package/warp-masque/install
 
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/usr/libexec/warp-masque $(1)/usr/libexec/warp-masque
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/usr/libexec/warp-masque-passwall-guard $(1)/usr/libexec/warp-masque-passwall-guard
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/usr/libexec/warp-masque-runner $(1)/usr/libexec/warp-masque-runner
 
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/usr/lib/lua/luci/controller/warp-masque.lua $(1)/usr/lib/lua/luci/controller/warp-masque.lua

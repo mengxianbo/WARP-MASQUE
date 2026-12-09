@@ -45,8 +45,8 @@ case "${1:-status}" in
   status)
     if [ -s "$CONFIG_JSON" ]; then echo "设备注册：已注册"; else echo "设备注册：未注册"; fi
     if ubus call service list '{"name":"warp-masque"}' 2>/dev/null | grep -q '"running": true'; then
-      echo "代理服务：运行中（请结合端口和日志确认）"
-    else echo "代理服务：未确认运行"; fi
+      echo "代理服务：运行中（SOCKS5 127.0.0.1:32500）"
+    else echo "代理服务：未运行"; fi
     if [ -f "$LOG" ]; then
       echo "--- 最近注册日志 ---"
       tail -n 25 "$LOG" | sed -E 's/(access_token|private_key|token)[=: ]+[^ ,"]+/\1=[已隐藏]/Ig'
