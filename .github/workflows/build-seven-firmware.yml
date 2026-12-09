@@ -86,7 +86,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/apply-usque-somark.py" "$PWD"
           # Validate the real kernel socket mark natively on the CI host, then
           # cross-compile the same patched source for each firmware architecture.
-          sudo -E env PATH="$PATH" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run TestMarkedUDPSocketHasExpectedMark -count=1
+          sudo -E env PATH="$PATH" HOME="$RUNNER_TEMP" GOPATH="$RUNNER_TEMP/go-root" GOMODCACHE="$RUNNER_TEMP/go-mod-root" GOCACHE="$RUNNER_TEMP/go-build-root" GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go test ./api -run TestMarkedUDPSocketHasExpectedMark -count=1
           go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/usque" .
           file "$GITHUB_WORKSPACE/usque"
           readelf -h "$GITHUB_WORKSPACE/usque" | grep -E 'Machine:.*${{ matrix.arch.elf_machine }}'
