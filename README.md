@@ -7,7 +7,7 @@
 - 构建工作流：[GitHub Actions](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)
 - 正式版页面：[WARP-MASQUE v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
 
-> v2.3.4 是本轮 SOCKS5-only / IPv6 回归改造后的正式版本。旧版 v2.3.1 保留不覆盖。构建通过后将发布 IPK 安装包与 SHA256SUMS.txt 校验文件；发布完成前请勿使用下方 v2.3.4 下载链接。
+> v2.3.4 在 SOCKS5-only / IPv6 回归基础上加入可手动控制的 LuCI 服务开关。
 
 ## 1. 功能与边界
 
@@ -151,15 +151,11 @@ opkg install ./warp-masque_2.3.4-1_x86_64.ipk
 命令行启动、停止和开机启动：
 
 ```sh
-# 启动并设置开机启动
-/etc/init.d/warp-masque enable
-/etc/init.d/warp-masque start
+# 启动并设置开机自启
+/usr/libexec/warp-masque start
 
-# 停止服务
-/etc/init.d/warp-masque stop
-
-# 如需手动取消开机启动，可执行以下命令（默认不需要）
-# /etc/init.d/warp-masque disable
+# 停止服务并取消开机自启
+/usr/libexec/warp-masque stop
 ```
 
 ## 8. 代理与路由检查
