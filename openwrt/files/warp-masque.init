@@ -14,6 +14,10 @@ GUARD=/usr/libexec/warp-masque-passwall-guard
 RUNNER=/usr/libexec/warp-masque-runner
 get_option() { uci -q get "warp-masque.main.$1"; }
 start_service() {
+	if [ "$(get_option enabled)" != "1" ]; then
+		logger -t warp-masque "Service switch is disabled; refusing to start."
+		return 0
+	fi
 	if [ ! -s "$CONFIG_JSON" ]; then
 		logger -t warp-masque "Device is not registered. Register it from LuCI first."
 		return 1
