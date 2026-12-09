@@ -1,10 +1,10 @@
-# Native per-firmware package build; package format is selected by each firmware buildroot.
+# Native per-firmware package build; the selected buildroot determines architecture and package format.
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
 PKG_VERSION:=2.3.4
 PKG_RELEASE:=1
-PKGARCH:=x86_64
+# Do not set PKGARCH: every target SDK must emit its native architecture package.
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -17,8 +17,8 @@ endef
 
 define Package/warp-masque/description
  Cloudflare WARP MASQUE SOCKS5 proxy with the existing
- Chinese LuCI management interface. This package only repackages the
- project files, with manual LuCI service switch with explicit start/stop and boot enablement.
+ Chinese LuCI management interface. Native package built for the
+ selected firmware target and package manager.
 endef
 
 define Build/Prepare
