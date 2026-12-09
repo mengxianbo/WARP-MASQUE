@@ -52,4 +52,4 @@ opkg install "./$FILE"
 
 echo "WARP-MASQUE v2.3.4 安装完成。"
 echo "LuCI 入口：服务 → WARP MASQUE"
-echo "安装不会自动注册设备；默认启用开机启动，设备注册成功后自动启动代理。"
+echo "安装不会自动注册设备；服务默认关闭，请在 LuCI 中勾选服务开关启动。"
