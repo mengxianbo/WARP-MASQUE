@@ -6,7 +6,7 @@
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
 - 开发分支：`feature/universal-v2.3.4`
 - 原单架构正式版：[v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
-- 通用版正式资产将在多架构构建和校验全部通过后发布为：`v2.3.4-universal`
+- 通用版正式资产发布标签：`v2.3.4-universal`
 
 ## 1. 功能保持不变
 
@@ -41,10 +41,10 @@
 
 ## 3. 一键安装
 
-通用版 Release 发布后，推荐执行：
+通用版正式发布后，推荐执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.4-universal/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
@@ -59,7 +59,7 @@ WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
 
 允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
 
-**注意：** 上述命令对应通用版正式发布后的 main 分支。当前开发分支尚未发布 `v2.3.4-universal`，因此不要把原 `v2.3.4` x86_64 IPK 当作通用包。
+**核心版本说明：** 本版随包提供的上游核心为 `usque v1.5.0`，不是上游最新版本。本文档与安装脚本固定使用 `v2.3.4-universal` Release 资产；原 `v2.3.4` 仍为独立的 x86_64 专用版本。
 
 ## 4. 手动安装
 
