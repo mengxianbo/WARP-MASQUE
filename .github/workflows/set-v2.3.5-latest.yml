@@ -9,10 +9,15 @@ permissions:
 
 jobs:
   mark-latest:
-    if: startsWith(github.event.head_commit.message, 'release: set v2.3.5-universal as latest')
     runs-on: ubuntu-latest
     steps:
       - name: Mark v2.3.5 Universal as the latest release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit v2.3.5-universal --latest
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$COMMIT_MESSAGE" != "ci: run one-time latest release marker" ]; then
+            echo "No one-time marker commit; nothing to do."
+            exit 0
+          fi
+          gh release edit v2.3.5-universal --latest
