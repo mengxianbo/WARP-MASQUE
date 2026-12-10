@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/universal-v2.3.5')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/universal-v2.3.4')
     runs-on: ubuntu-24.04
     steps:
       - name: Verify both universal build matrices
@@ -24,7 +24,7 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const branch = 'feature/universal-v2.3.5';
+            const branch = 'feature/universal-v2.3.4';
             const tag = 'v2.3.5-universal';
 
             try {
