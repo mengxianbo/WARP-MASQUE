@@ -44,7 +44,7 @@
 通用版正式发布后，推荐执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
