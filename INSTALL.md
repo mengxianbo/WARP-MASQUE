@@ -52,7 +52,7 @@ WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
 
 允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
 
-**核心版本说明：** 本版上游核心为 `usque v1.5.0`，不是上游最新版本。`v2.3.5` 原始 Release 仍是 x86_64 专用包，不要用它安装其他架构。
+**核心版本说明：** 本版上游核心为 `usque v1.5.0`，不是上游最新版本。`v2.3.4` 原始 Release 仍是 x86_64 专用包，不要用它安装其他架构。
 
 ## 4. 手动安装
 
