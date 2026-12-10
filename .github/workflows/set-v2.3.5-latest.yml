@@ -11,6 +11,11 @@ jobs:
   mark-latest:
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Mark v2.3.5 Universal as the latest release
         env:
           GH_TOKEN: ${{ github.token }}
