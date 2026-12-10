@@ -19,10 +19,5 @@ jobs:
       - name: Mark v2.3.5 Universal as the latest release
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          if [ "$COMMIT_MESSAGE" != "ci: run one-time latest release marker" ]; then
-            echo "No one-time marker commit; nothing to do."
-            exit 0
-          fi
           gh release edit v2.3.5-universal --latest
