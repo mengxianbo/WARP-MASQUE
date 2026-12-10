@@ -1,7 +1,7 @@
-# WARP-MASQUE 2.3.4 Universal 安装、升级与卸载
+# WARP-MASQUE 2.3.5 Universal 安装、升级与卸载
 
-**核心基线：** WARP-MASQUE v2.3.4  
-**通用版 Release：** [v2.3.4-universal](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4-universal)（正式版）  
+**核心基线：** WARP-MASQUE v2.3.5  
+**通用版 Release：** [v2.3.5-universal](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.5-universal)（正式版）  
 **项目仓库：** <https://github.com/mengxianbo/WARP-MASQUE>
 
 ## 1. 支持范围
@@ -37,12 +37,12 @@ command -v apk || true
 通用版 Release 发布后，在路由器 SSH 中执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.4-universal/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
 
-脚本会自动识别固件、架构和包管理器，从 `v2.3.4-universal` 选择原生资产，下载 `SHA256SUMS.txt` 和软件包，校验通过后安装依赖与插件。识别失败、没有对应资产或校验不通过时会退出，不会使用强制安装参数。
+脚本会自动识别固件、架构和包管理器，从 `v2.3.5-universal` 选择原生资产，下载 `SHA256SUMS.txt` 和软件包，校验通过后安装依赖与插件。识别失败、没有对应资产或校验不通过时会退出，不会使用强制安装参数。
 
 若衍生固件的发行版标识无法自动识别，可先确认真实固件来源，再显式指定系列，例如：
 
@@ -52,7 +52,7 @@ WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
 
 允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
 
-**核心版本说明：** 本版上游核心为 `usque v1.5.0`，不是上游最新版本。`v2.3.4` 原始 Release 仍是 x86_64 专用包，不要用它安装其他架构。
+**核心版本说明：** 本版上游核心为 `usque v1.5.0`，不是上游最新版本。`v2.3.5` 原始 Release 仍是 x86_64 专用包，不要用它安装其他架构。
 
 ## 4. 手动安装
 

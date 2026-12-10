@@ -1,9 +1,9 @@
 #!/bin/sh
-# WARP-MASQUE 2.3.4 Universal installer
+# WARP-MASQUE 2.3.5 Universal installer
 # Only installs a native asset whose firmware family, CPU architecture and package manager match.
 set -eu
 
-RELEASE="v2.3.4-universal"
+RELEASE="v2.3.5-universal"
 BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/$RELEASE"
 TMP="/tmp/warp-masque-install"
 fail() { echo "错误：$*" >&2; exit 1; }
@@ -87,6 +87,6 @@ else
   apk add --allow-untrusted "./$FILE"
 fi
 
-echo "WARP-MASQUE 2.3.4 Universal 安装完成。"
+echo "WARP-MASQUE 2.3.5 Universal 安装完成。"
 echo "入口：LuCI → 服务 → WARP MASQUE"
 echo "安装不会自动注册设备；服务默认关闭。请在 LuCI 页面主动注册并手动开启服务。"

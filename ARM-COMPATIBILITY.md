@@ -1,6 +1,6 @@
-# WARP-MASQUE 2.3.4 Universal：官方 OpenWrt SDK 架构兼容说明
+# WARP-MASQUE 2.3.5 Universal：官方 OpenWrt SDK 架构兼容说明
 
-本文件只描述 WARP-MASQUE 2.3.4 Universal 的 CPU/target 选择规则。正式安装资产以对应 Release 的文件和 `BUILD-MATRIX-REPORT.md` 为准。
+本文件只描述 WARP-MASQUE 2.3.5 Universal 的 CPU/target 选择规则。正式安装资产以对应 Release 的文件和 `BUILD-MATRIX-REPORT.md` 为准。
 
 ## 1. CPU 架构
 

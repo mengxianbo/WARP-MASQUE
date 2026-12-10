@@ -1,4 +1,4 @@
-# WARP-MASQUE 2.3.4 Universal：七固件 × 三架构兼容矩阵
+# WARP-MASQUE 2.3.5 Universal：七固件 × 三架构兼容矩阵
 
 本矩阵用于通用版原生构建。正式资产必须以同一 Release 的 `BUILD-MATRIX-REPORT.md`、软件包元数据和 SHA256 校验清单为准。
 
