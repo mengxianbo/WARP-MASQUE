@@ -1,195 +1,135 @@
-# WARP-MASQUE 2.3.4（OpenWrt 24.10.8 x86_64）
+# WARP-MASQUE 2.3.5 Universal（OpenWrt 多固件 / 多架构版）
 
-**正式版目标：OpenWrt 24.10.8 r29233-443ec4032a / x86_64 / IPK。**
+**核心基线：WARP-MASQUE v2.3.5。** 本分支将原先仅面向 OpenWrt 24.10.8 x86_64 的单一 IPK，扩展为按固件来源、CPU 架构和系统包管理器分别原生构建的软件包。代理核心、LuCI 操作逻辑和网络隔离设计不因通用化而改变。
 
 - 上游核心：[Diniboy1123/usque v1.5.0](https://github.com/Diniboy1123/usque/tree/v1.5.0)
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
-- 构建工作流：[GitHub Actions](https://github.com/mengxianbo/WARP-MASQUE/actions/workflows/build.yml)
-- 正式版页面：[WARP-MASQUE v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
+- 开发分支：`feature/universal-v2.3.4`
+- 原单架构正式版：[v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
+- 通用版正式资产发布标签：`v2.3.5-universal`
 
-> v2.3.4 在 SOCKS5-only / IPv6 回归基础上加入可手动控制的 LuCI 服务开关。
+## 1. 功能保持不变
 
-## 1. 功能与边界
+- SOCKS5-only，固定监听 `127.0.0.1:32500`；不提供 HTTP CONNECT。
+- 使用 MASQUE/QUIC，不创建 TUN，不接管系统默认路由。
+- 不修改 DHCP、LAN 网关、用户网络拓扑或 PassWall 节点。
+- 外层 TCP、UDP/QUIC 和 DNS socket 使用 `SO_MARK=0x4f52`。
+- SO_MARK 设置及真实内核 socket 标记验证失败时拒绝连接，不降级为未标记连接。
+- 保留 PassWall 外层连接防回环 guard。
+- IPv4/IPv6 路径保持原版行为。
+- 设备注册仍由用户在 LuCI 主动点击“同意条款并注册”；安装不会自动注册。
+- LuCI 服务开关保持手动控制；安装后默认关闭，开启/关闭同步控制服务运行和开机自启。
 
-- 只提供 SOCKS5：固定监听 `127.0.0.1:32500`，界面只读，不可修改。
-- 完全移除 HTTP CONNECT 监听。
-- 使用进程内网络栈和 MASQUE/QUIC，不创建 TUN 网卡。
-- 不接管 LAN 默认路由，不修改 DHCP、LAN 网关或用户网络拓扑。
-- 不自动添加、删除或修改 PassWall 节点。
-- 不会在安装后擅自注册设备；服务默认关闭，由用户通过 LuCI 开关手动控制运行和开机自启。
-- 设备注册功能保持原样：用户主动点击“同意条款并注册”后，程序通过 usque `--accept-tos` 参数自动确认 Cloudflare 条款并完成注册，无需终端交互。点击按钮即代表用户授权同意适用条款。
+## 2. 通用构建支持矩阵
 
-## 2. LuCI 管理界面
+通用版按每个固件自己的 buildroot 和包管理器构建，不跨包格式改名或强制安装。
 
-安装后进入 **LuCI → 服务 → WARP MASQUE**。
+| 固件 | x86_64 | ARM64 | ARMv7 | 包格式 |
+|---|---:|---:|---:|---|
+| OpenWrt 24.10 | ✓ | ✓ | ✓ | IPK |
+| OpenWrt 25.12 | ✓ | ✓ | ✓ | APK v3 |
+| ImmortalWrt | ✓ | ✓ | ✓ | 以构建元数据为准 |
+| LEDE | ✓ | ✓ | ✓ | 以构建元数据为准 |
+| iStoreOS | ✓ | ✓ | ✓ | 以构建元数据为准 |
+| KWRT | ✓ | ✓ | ✓ | 以构建元数据为准 |
+| X-WRT | ✓ | ✓ | ✓ | 以构建元数据为准 |
 
-| 页面项目 | 功能 |
-|---|---|
-| 当前状态 | 显示注册状态和代理运行状态 |
-| 设备注册 | 用户主动同意条款并注册 |
-| WARP-MASQUE 服务开关 | 可点击勾选开启/取消勾选关闭；同步控制即时运行状态和开机自启 |
-| SOCKS5 监听地址 | 固定 `127.0.0.1:32500` |
-| 主 DNS / 备用 DNS | WARP 外层注册和密钥 API 的引导 DNS，支持 IPv4/IPv6 |
-| 日志等级 | debug / info / warn / error |
+- CPU 构建目标：x86_64 = `linux/amd64`；ARM64 = `linux/arm64`；ARMv7 = `linux/arm GOARM=7`。
+- ARMv5/ARMv6 不在支持范围。
+- 七固件通用矩阵以 x86/64、armsr/armv8、armsr/armv7 为原生构建目标；安装时仍须由 opkg/apk 核验软件包架构。不能匹配设备软件源架构的设备必须停止安装，不得使用强制参数。
+- 额外官方 OpenWrt target 专用包见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md)。必须按设备 target/subtarget 选择，不可仅凭 CPU 位数选择。
 
-注册配置保存在 `/etc/warp-masque/config.json`，包含敏感凭据，请勿公开分享。
+## 3. 一键安装
 
-## 3. IPv4/IPv6 与 PassWall 隔离
-
-- 外层 TCP、UDP/QUIC 和 DNS socket 使用固定 `SO_MARK=0x4f52`。
-- 设置后读取真实内核 socket 的 SO_MARK；设置或验证失败时拒绝连接，不回退到未标记连接。
-- 自动比较普通路由与标记路由的出口设备、网关和源地址；路径不一致或无法验证时 fail closed。
-- IPv6 UDP、TCP、DNS socket 标记和 IPv6 策略路由差异已加入自动化回归测试。
-- 保留 PassWall 外层连接防回环逻辑；隔离规则异常时拒绝启动受保护代理进程。
-
-**注意：** CI 成功不等于实体路由器 WAN 出口验收完成。仍需在目标设备验证实际 WAN 接口、网关、源地址、出口 IP，并确认 PassWall 开启时外层流量没有被再次代理。未完成实机验收前，不要把它作为全网默认出口。
-
-## 4. 支持范围
-
-| 项目 | 目标 |
-|---|---|
-| 固件 | OpenWrt 24.10.8 |
-| 版本标识 | r29233-443ec4032a |
-| Target | x86/64 |
-| CPU | x86_64 |
-| 包格式 | IPK / opkg |
-| 安装包 | `warp-masque_2.3.4-1_x86_64.ipk` |
-| 依赖 | `ca-bundle`、`ip-full`、`luci-base` |
-
-不要将此 IPK 安装到 ARM、OpenWrt 25.12/APK 或其他架构/包管理器的固件。
-
-## 5. 正式版下载
-
-- Release：[v2.3.4 下载页面](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
-- IPK：[`warp-masque_2.3.4-1_x86_64.ipk`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/warp-masque_2.3.4-1_x86_64.ipk)
-- 校验文件：[`SHA256SUMS.txt`](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/SHA256SUMS.txt)
-
-## 6. 安装命令
-
-### 6.0 默认安装源（一键安装）
-
-默认安装仓库固定为 **mengxianbo/WARP-MASQUE**。以下命令从该仓库 main 分支获取安装脚本；安装脚本固定下载本仓库 v2.3.4 Release 的 IPK，并先执行 SHA256 校验再安装：
+通用版正式发布后，推荐执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
 
-脚本仅支持本文标明的 OpenWrt 24.10.8 x86/64 IPK 目标；固件版本、target、CPU 架构或包管理器不匹配时会停止，不会强制安装。
+安装脚本自动识别固件来源、CPU 架构和 opkg/apk，选择对应资产，先校验 SHA256，再安装依赖和插件。无法识别或没有匹配资产时会停止，不会强制安装。
 
-### 6.1 确认固件
+若衍生固件的发行版标识无法自动识别，可先确认真实固件来源，再显式指定系列，例如：
 
-SSH 登录路由器执行：
+```sh
+WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
+```
+
+允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
+
+**核心版本说明：** 本版随包提供的上游核心为 `usque v1.5.0`，不是上游最新版本。本文档与安装脚本固定使用 `v2.3.5-universal` Release 资产；原 `v2.3.4` 仍为独立的 x86_64 专用版本。
+
+## 4. 手动安装
+
+先查看设备信息：
 
 ```sh
 cat /etc/openwrt_release
+ubus call system board
 uname -m
-opkg print-architecture
+opkg print-architecture 2>/dev/null || true
+command -v opkg || true
+command -v apk || true
 ```
 
-确认固件为 OpenWrt 24.10.8 x86/64，且 `uname -m` 为 `x86_64`。
-
-### 6.2 下载并校验
+从 `v2.3.5-universal` Release 下载与固件、架构、包管理器完全匹配的文件，并下载 `SHA256SUMS.txt`。校验：
 
 ```sh
-cd /tmp
-wget -O warp-masque_2.3.4-1_x86_64.ipk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/warp-masque_2.3.4-1_x86_64.ipk
-wget -O SHA256SUMS.txt \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/SHA256SUMS.txt
-grep 'warp-masque_2.3.4-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
+grep '完整安装包文件名' SHA256SUMS.txt | sha256sum -c -
 ```
 
-必须显示 `OK` 才能继续。
-
-### 6.3 安装
+IPK / opkg：
 
 ```sh
 opkg update
 opkg install ca-bundle ip-full luci-base
-opkg install /tmp/warp-masque_2.3.4-1_x86_64.ipk
+opkg install ./对应的安装包.ipk
 ```
 
-检查安装文件：
+APK v3 / apk-tools：
 
 ```sh
-test -x /etc/init.d/warp-masque && echo "服务脚本正常"
-test -x /usr/libexec/warp-masque && echo "管理程序正常"
-test -x /usr/bin/usque && echo "usque 程序正常"
+apk update
+apk add ca-bundle ip-full luci-base
+apk add --allow-untrusted ./对应的安装包.apk
 ```
 
-安装不会自动注册设备，服务默认关闭；由 LuCI 服务开关控制运行和开机自启。
+只允许安装与当前系统包管理器匹配的格式。禁止用 `--force-depends`、`--force-architecture` 或将 IPK 改名为 APK。
 
-### 6.4 电脑下载后上传（可选）
+## 5. 首次使用
 
-电脑下载 IPK 后执行：
-
-```sh
-scp warp-masque_2.3.4-1_x86_64.ipk root@路由器IP:/tmp/
-```
-
-路由器 SSH 执行校验和安装：
-
-```sh
-cd /tmp
-wget -O SHA256SUMS.txt https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/SHA256SUMS.txt
-grep 'warp-masque_2.3.4-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
-opkg update
-opkg install ca-bundle ip-full luci-base
-opkg install ./warp-masque_2.3.4-1_x86_64.ipk
-```
-
-## 7. 首次使用与服务控制
-
-1. 登录 LuCI，打开 **服务 → WARP MASQUE**。
+1. 登录 LuCI，进入 **服务 → WARP MASQUE**。
 2. 点击“同意条款并注册”，主动完成 Cloudflare 设备注册。
-3. 刷新页面确认设备已注册。
-4. 勾选 LuCI 中的“WARP-MASQUE 服务开关”，启动代理并启用开机自启。
-5. 不使用时取消勾选，服务立即停止且开机自启关闭。SOCKS5 地址固定为 `127.0.0.1:32500`。
+3. 刷新页面确认注册成功。
+4. 勾选服务开关启动代理并启用开机自启。
+5. 不使用时取消勾选，服务停止且开机自启关闭。
 
-命令行启动、停止和开机启动：
+SOCKS5 固定地址：`127.0.0.1:32500`。
 
-```sh
-# 启动并设置开机自启
-/usr/libexec/warp-masque start
-
-# 停止服务并取消开机自启
-/usr/libexec/warp-masque stop
-```
-
-## 8. 代理与路由检查
-
-SOCKS5 连通性测试：
-
-```sh
-curl -v -x socks5h://127.0.0.1:32500 https://www.cloudflare.com/cdn-cgi/trace
-```
-
-查看状态和日志：
+## 6. 检查代理
 
 ```sh
 /usr/libexec/warp-masque status
 /etc/init.d/warp-masque status
-ps | grep '[u]sque'
 logread -e warp-masque
 logread -e warp-masque-passwall-guard
+curl -v -x socks5h://127.0.0.1:32500 https://www.cloudflare.com/cdn-cgi/trace
 ```
 
-检查普通路由和标记路由：
+检查标记路由：
 
 ```sh
-ip -4 route get 1.1.1.1
 ip -4 route get 1.1.1.1 mark 0x4f52
-ip -6 route get 2606:4700:4700::1111
 ip -6 route get 2606:4700:4700::1111 mark 0x4f52
 ```
 
-应使用实际 WARP 外层远端地址进行检查。单次 curl 成功不代表 WAN 路径和 PassWall 隔离已通过实机验收。
+CI 构建成功不等于实体设备 WAN 路径验收完成。PassWall 开启时仍须在目标设备验证实际出口和防回环。
 
-## 9. 升级命令
+## 7. 升级
 
-升级前备份 UCI 配置和设备注册数据：
+升级前备份配置和设备注册数据：
 
 ```sh
 mkdir -p /tmp/warp-masque-backup
@@ -198,39 +138,37 @@ cp -a /etc/warp-masque /tmp/warp-masque-backup/ 2>/dev/null || true
 /etc/init.d/warp-masque stop
 ```
 
-下载、校验并升级到 v2.3.4：
+下载与当前固件、架构和包管理器匹配的新版本资产，校验 SHA256 后执行对应升级：
 
 ```sh
-cd /tmp
-wget -O warp-masque_2.3.4-1_x86_64.ipk \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/warp-masque_2.3.4-1_x86_64.ipk
-wget -O SHA256SUMS.txt \
-  https://github.com/mengxianbo/WARP-MASQUE/releases/download/v2.3.4/SHA256SUMS.txt
-grep 'warp-masque_2.3.4-1_x86_64.ipk$' SHA256SUMS.txt | sha256sum -c -
-opkg install /tmp/warp-masque_2.3.4-1_x86_64.ipk
+# IPK
+opkg install ./对应的安装包.ipk
+
+# APK v3
+apk add --allow-untrusted ./对应的安装包.apk
 ```
 
-不要在升级前删除 `/etc/warp-masque/config.json`，其中保存设备注册凭据。升级会保留现有服务开关配置；进入 LuCI 可随时勾选或取消勾选控制服务。
+不要删除 `/etc/warp-masque/config.json`，其中保存设备注册凭据。
 
-## 10. 卸载命令
+## 8. 卸载
 
-先停止服务、取消开机启动，再卸载软件包：
+IPK：
 
 ```sh
 /etc/init.d/warp-masque stop
 /etc/init.d/warp-masque disable
-uci set warp-masque.main.enabled='0' 2>/dev/null || true
-uci commit warp-masque 2>/dev/null || true
 opkg remove warp-masque
 ```
 
-确认软件包已卸载：
+APK v3：
 
 ```sh
-opkg list-installed | grep '^warp-masque ' || echo "warp-masque 已卸载"
+/etc/init.d/warp-masque stop
+/etc/init.d/warp-masque disable
+apk del warp-masque
 ```
 
-**默认保留设备注册凭据和配置文件。** 确认不再需要并希望彻底清理时，再执行：
+默认保留设备注册凭据。确认不再需要时才手动清理：
 
 ```sh
 rm -rf /etc/warp-masque
@@ -238,11 +176,19 @@ rm -f /etc/config/warp-masque
 rm -rf /var/run/warp-masque
 ```
 
-如果曾手动将 SOCKS5 添加到 PassWall，请在 PassWall 页面自行删除对应节点；本插件不会自动修改 PassWall 节点。
+如果曾手动将 SOCKS5 添加到 PassWall，请自行删除对应节点；插件不会自动修改 PassWall。
 
-## 11. 安全与许可
+## 9. 构建与发布门禁
 
+- 每个 CPU 架构独立交叉编译 usque。
+- 每个固件使用自己的原生 buildroot/SDK 和包管理器。
+- 检查 IPK/APK 格式、包控制元数据、二进制 ELF 架构、LuCI Lua 语法、init/runner/guard 脚本语法。
+- 每个资产生成 SHA256，并在发布前再次校验。
+- 任一架构、固件任务失败或产物缺失，不发布通用版正式 Release。
+
+## 10. 许可与安全
+
+- 本项目 LuCI、OpenWrt 服务脚本和构建集成采用 GPL-3.0-only。
+- 上游 usque 保留 MIT 许可证。
 - 不要公开分享 `/etc/warp-masque/config.json`、私钥、令牌或完整敏感日志。
-- 本项目 LuCI、OpenWrt 服务脚本及工作流采用 GPL-3.0-only。
-- 上游 usque 保留其 MIT 许可证。
 - 许可证：[LICENSE](LICENSE)；第三方声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
