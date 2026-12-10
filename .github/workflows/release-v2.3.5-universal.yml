@@ -198,7 +198,7 @@ jobs:
           name: WARP-MASQUE 2.3.5 Universal 多固件多架构正式版
           draft: false
           prerelease: false
-          make_latest: false
+          make_latest: true
           fail_on_unmatched_files: true
           files: |
             release-assets/*
