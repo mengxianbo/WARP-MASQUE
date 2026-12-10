@@ -66,7 +66,7 @@ warp-masque-arm32-<firmware>.<ipk|apk>
 ## 6. 功能边界与设备验收
 
 - WARP MASQUE / usque v1.5.0。
-- SOCKS5-only：`127.0.0.1:32500)。
+- SOCKS5-only：`127.0.0.1:32500`。
 - 不使用 TUN，不接管默认路由。
 - 不自动修改 PassWall 节点。
 - 外层 socket 使用 `SO_MARK=0x4f52`，保留 PassWall guard。
