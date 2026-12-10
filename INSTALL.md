@@ -37,7 +37,7 @@ command -v apk || true
 通用版 Release 发布后，在路由器 SSH 中执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/main/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
