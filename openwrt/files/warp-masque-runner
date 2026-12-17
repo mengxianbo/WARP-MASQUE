@@ -36,7 +36,7 @@ while :; do
 
 	while kill -0 "$child" 2>/dev/null; do
 		sleep 1
-		if ! "$GUARD" once; then
+		if ! "$GUARD" check; then
 			logger -t warp-masque "PassWall isolation lost; terminating unprotected proxy" 2>/dev/null || true
 			kill -TERM "$child" 2>/dev/null || true
 			wait "$child" 2>/dev/null || true
