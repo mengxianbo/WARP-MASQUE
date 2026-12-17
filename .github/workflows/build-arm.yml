@@ -22,31 +22,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # x86_64 official OpenWrt targets
-          - { arch: x86_64, target: x86/64, target_slug: x86-64, goarch: amd64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          # Generic native package targets: firmware branding is not encoded in
+          # the asset name. Package manager and CPU architecture select the file.
           - { arch: x86_64, target: x86/64, target_slug: x86-64, goarch: amd64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          # ARM64 targets
-          - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: bcm27xx/bcm2712, target_slug: bcm27xx-bcm2712, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: rockchip/armv8, target_slug: rockchip-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: mediatek/filogic, target_slug: mediatek-filogic, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm64, target: mediatek/mt7622, target_slug: mediatek-mt7622, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: x86_64, target: x86/64, target_slug: x86-64, goarch: amd64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
           - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: bcm27xx/bcm2712, target_slug: bcm27xx-bcm2712, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: rockchip/armv8, target_slug: rockchip-armv8, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: mediatek/filogic, target_slug: mediatek-filogic, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm64, target: mediatek/mt7622, target_slug: mediatek-mt7622, goarch: arm64, goarm: '', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          # ARMv7 targets only; ARMv5/ARMv6 are not included.
-          - { arch: arm32, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: bcm27xx/bcm2710, target_slug: bcm27xx-bcm2710, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: sunxi/cortexa7, target_slug: sunxi-cortexa7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: mediatek/mt7629, target_slug: mediatek-mt7629, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: ipq40xx/generic, target_slug: ipq40xx-generic, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
-          - { arch: arm32, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: bcm27xx/bcm2710, target_slug: bcm27xx-bcm2710, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: sunxi/cortexa7, target_slug: sunxi-cortexa7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: mediatek/mt7629, target_slug: mediatek-mt7629, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
-          - { arch: arm32, target: ipq40xx/generic, target_slug: ipq40xx-generic, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: arm64, target: armsr/armv8, target_slug: armsr-armv8, goarch: arm64, goarm: '', sdk_version: '25.12.6', format: apk, ext: apk }
+          - { arch: armv7, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '24.10.8', format: ipk, ext: ipk }
+          - { arch: armv7, target: armsr/armv7, target_slug: armsr-armv7, goarch: arm, goarm: '7', sdk_version: '25.12.6', format: apk, ext: apk }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -127,12 +110,12 @@ jobs:
           PKG_FILE="$(find bin/packages -type f -name 'warp-masque*.${{ matrix.ext }}' -print -quit)"
           test -n "$PKG_FILE"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
+          cp "$PKG_FILE" "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}.${{ matrix.ext }}"
           file "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
           test -s "$GITHUB_WORKSPACE/dist/warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}.${{ matrix.ext }}"
-          { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.target_slug }}-${{ matrix.format }}.txt"
+          { echo "Architecture: ${{ matrix.arch }}"; echo "Target: ${{ matrix.target }}"; echo "SDK: ${{ matrix.sdk_version }}"; echo "Format: ${{ matrix.format }}"; echo "Native package: $(basename "$PKG_FILE")"; } > "$GITHUB_WORKSPACE/dist/BUILD-METADATA-${{ matrix.arch }}-${{ matrix.format }}.txt"
           cd "$GITHUB_WORKSPACE/dist"
-          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}.txt"
+          sha256sum -- *.${{ matrix.ext }} > "SHA256SUMS-${{ matrix.arch }}-${{ matrix.format }}.txt"
       - name: Verify package and checksum
         run: |
           set -euxo pipefail
@@ -171,7 +154,7 @@ jobs:
             test -x extracted-apk/usr/bin/usque
             readelf -h extracted-apk/usr/bin/usque | grep -E 'Machine:.*(Advanced Micro Devices X86-64|X86-64|AArch64|ARM)'
           fi
-      - name: Upload verified ARM package
+      - name: Upload verified universal package
         uses: actions/upload-artifact@v4
         with:
           name: warp-masque-${{ matrix.arch }}-${{ matrix.target_slug }}-openwrt-${{ matrix.sdk_version }}-${{ matrix.format }}
