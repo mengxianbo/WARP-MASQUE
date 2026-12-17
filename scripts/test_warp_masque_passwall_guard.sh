@@ -23,7 +23,7 @@ if [ "$1" = "list" ] && [ "$2" = "chain" ]; then
         [ "$c" = "$chain" ] && printf '%s # handle %s\n' "$rule" "$handle"
     done < "$STATE"
     case "$chain" in
-        PSW_OUTPUT_MANGLE|PSW_OUTPUT_NAT)
+        PSW_OUTPUT_MANGLE|PSW_OUTPUT_NAT|PSW_OUTPUT_MANGLE_V6)
             [ "$NFT_NO_CHAINS" != "1" ] ;;
         *) exit 1 ;;
     esac
