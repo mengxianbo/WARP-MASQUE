@@ -7,6 +7,7 @@ on:
     branches:
       - feature/universal-v2.3.4
       - fix/2.3.5-passwall-guard-start-button
+      - release/v3.0.1
 
 permissions:
   contents: read
