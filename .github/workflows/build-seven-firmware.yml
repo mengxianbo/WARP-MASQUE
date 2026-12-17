@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/universal-v2.3.4
+      - fix/2.3.5-passwall-guard-start-button
 
 permissions:
   contents: read
