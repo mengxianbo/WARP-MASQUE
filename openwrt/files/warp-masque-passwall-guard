@@ -8,7 +8,7 @@ NFT="$(command -v nft 2>/dev/null || true)"
 MARK="0x4f52"
 COMMENT="warp-masque-passwall-guard"
 TABLE="inet passwall"
-CHAINS="PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT"
+CHAINS="PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT PSW_OUTPUT_MANGLE_V6"
 WAIT_SECONDS="${WARP_MASQUE_GUARD_WAIT:-12}"
 
 log() { logger -t warp-masque-passwall-guard "$*" 2>/dev/null || true; }
