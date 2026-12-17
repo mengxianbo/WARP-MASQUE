@@ -8,10 +8,6 @@ BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/$RELEASE"
 TMP="/tmp/warp-masque-install"
 fail() { echo "错误：$*" >&2; exit 1; }
 
-[ -r /etc/openwrt_release ] || fail "未检测到 OpenWrt release 信息。"
-# shellcheck disable=SC1091
-. /etc/openwrt_release
-
 # Universal selection deliberately does not depend on the firmware brand.
 # The native package manager remains the final authority on package architecture
 # and dependency compatibility; never force installation.
