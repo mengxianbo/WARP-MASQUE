@@ -92,6 +92,7 @@ cleanup_rules() {
 
 case "${1:-once}" in
 	once) ensure_rules ;;
+	check) ensure_once ;;
 	cleanup) cleanup_rules ;;
 	watch)
 		trap 'cleanup_rules; exit 0' INT TERM
