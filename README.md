@@ -1,12 +1,12 @@
-# WARP-MASQUE 2.3.5 Universal（OpenWrt 多固件 / 多架构版）
+# WARP-MASQUE 3.0.1 Universal（OpenWrt 多固件 / 多架构版）
 
-**核心基线：WARP-MASQUE v2.3.5。** 本分支将安装入口统一为按 CPU 架构和系统包管理器选择资产，不要求用户识别 OpenWrt 衍生固件品牌。IPK/APK 仍分别构建，设备包管理器负责最终校验架构与依赖；不支持强制安装。
+**核心基线：WARP-MASQUE v3.0.1。** 本分支将安装入口统一为按 CPU 架构和系统包管理器选择资产，不要求用户识别 OpenWrt 衍生固件品牌。IPK/APK 仍分别构建，设备包管理器负责最终校验架构与依赖；不支持强制安装。
 
 - 上游核心：[Diniboy1123/usque v1.5.0](https://github.com/Diniboy1123/usque/tree/v1.5.0)
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
-- 开发分支：`feature/universal-v2.3.4`
+- 开发分支：`release/v3.0.1`
 - 原单架构正式版：[v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
-- 通用版正式资产发布标签：`v2.3.5-universal-r2`
+- 通用版正式资产发布标签：`v3.0.1-universal`
 
 ## 1. 功能保持不变
 
@@ -39,7 +39,7 @@
 通用版正式发布后，推荐执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal-r2/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v3.0.1-universal/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
@@ -59,7 +59,7 @@ command -v opkg || true
 command -v apk || true
 ```
 
-从 `v2.3.5-universal-r2` Release 下载与 CPU 架构和包管理器匹配的文件，并下载 `SHA256SUMS.txt`。校验：
+从 `v3.0.1-universal` Release 下载与 CPU 架构和包管理器匹配的文件，并下载 `SHA256SUMS.txt`。校验：
 
 ```sh
 grep '完整安装包文件名' SHA256SUMS.txt | sha256sum -c -
