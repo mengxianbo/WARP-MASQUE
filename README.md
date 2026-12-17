@@ -1,6 +1,6 @@
 # WARP-MASQUE 2.3.5 Universal（OpenWrt 多固件 / 多架构版）
 
-**核心基线：WARP-MASQUE v2.3.5。** 本分支将原先仅面向 OpenWrt 24.10.8 x86_64 的单一 IPK，扩展为按固件来源、CPU 架构和系统包管理器分别原生构建的软件包。代理核心、LuCI 操作逻辑和网络隔离设计不因通用化而改变。
+**核心基线：WARP-MASQUE v2.3.5。** 本分支将安装入口统一为按 CPU 架构和系统包管理器选择资产，不要求用户识别 OpenWrt 衍生固件品牌。IPK/APK 仍分别构建，设备包管理器负责最终校验架构与依赖；不支持强制安装。
 
 - 上游核心：[Diniboy1123/usque v1.5.0](https://github.com/Diniboy1123/usque/tree/v1.5.0)
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
@@ -22,22 +22,17 @@
 
 ## 2. 通用构建支持矩阵
 
-通用版按每个固件自己的 buildroot 和包管理器构建，不跨包格式改名或强制安装。
+通用安装器不判断固件品牌，只识别 CPU 架构和 opkg/apk。通用资产按 CPU 架构和包格式命名；IPK 与 APK 不可互换。设备包管理器必须接受包架构及依赖检查，否则安装器停止。
 
-| 固件 | x86_64 | ARM64 | ARMv7 | 包格式 |
-|---|---:|---:|---:|---|
-| OpenWrt 24.10 | ✓ | ✓ | ✓ | IPK |
-| OpenWrt 25.12 | ✓ | ✓ | ✓ | APK v3 |
-| ImmortalWrt | ✓ | ✓ | ✓ | 以构建元数据为准 |
-| LEDE | ✓ | ✓ | ✓ | 以构建元数据为准 |
-| iStoreOS | ✓ | ✓ | ✓ | 以构建元数据为准 |
-| KWRT | ✓ | ✓ | ✓ | 以构建元数据为准 |
-| X-WRT | ✓ | ✓ | ✓ | 以构建元数据为准 |
+| CPU 架构 | opkg / IPK | apk / APK v3 |
+|---|---:|---:|
+| x86_64 | ✓ | ✓ |
+| ARM64 | ✓ | ✓ |
+| ARMv7 | ✓ | ✓ |
 
 - CPU 构建目标：x86_64 = `linux/amd64`；ARM64 = `linux/arm64`；ARMv7 = `linux/arm GOARM=7`。
 - ARMv5/ARMv6 不在支持范围。
-- 七固件通用矩阵以 x86/64、armsr/armv8、armsr/armv7 为原生构建目标；安装时仍须由 opkg/apk 核验软件包架构。不能匹配设备软件源架构的设备必须停止安装，不得使用强制参数。
-- 额外官方 OpenWrt target 专用包见 [ARM-COMPATIBILITY.md](ARM-COMPATIBILITY.md)。必须按设备 target/subtarget 选择，不可仅凭 CPU 位数选择。
+- 通用安装器不要求提供固件品牌或 target/subtarget；但不同衍生固件的包架构/ABI 可能不同，最终由 opkg/apk 严格校验。不兼容时必须停止，不能强制安装。
 
 ## 3. 一键安装
 
@@ -49,17 +44,7 @@ chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
 
-安装脚本自动识别固件来源、CPU 架构和 opkg/apk，选择对应资产，先校验 SHA256，再安装依赖和插件。无法识别或没有匹配资产时会停止，不会强制安装。
-
-若衍生固件的发行版标识无法自动识别，可先确认真实固件来源，再显式指定系列，例如：
-
-```sh
-WARP_MASQUE_FIRMWARE=lede sh /tmp/warp-masque-install.sh
-```
-
-允许值：`openwrt-24.10`、`openwrt-25.12`、`immortalwrt`、`lede`、`istoreos`、`kwrt`、`x-wrt`。该参数只覆盖固件系列识别，不会跳过 CPU、包管理器或软件包架构检查。
-
-**核心版本说明：** 本版随包提供的上游核心为 `usque v1.5.0`，不是上游最新版本。本文档与安装脚本固定使用 `v2.3.5-universal` Release 资产；原 `v2.3.4` 仍为独立的 x86_64 专用版本。
+安装脚本只识别 CPU 架构与 opkg/apk，选择对应通用资产，先校验 SHA256，再由原生包管理器检查架构和依赖。无需识别固件品牌。若当前固件的包架构/ABI 不兼容，安装会停止，不会使用强制参数。
 
 ## 4. 手动安装
 
@@ -181,7 +166,7 @@ rm -rf /var/run/warp-masque
 ## 9. 构建与发布门禁
 
 - 每个 CPU 架构独立交叉编译 usque。
-- 每个固件使用自己的原生 buildroot/SDK 和包管理器。
+- 通用发布资产按 CPU 架构和包格式构建；另运行固件兼容性构建门禁，检查衍生固件的包架构/依赖兼容性。
 - 检查 IPK/APK 格式、包控制元数据、二进制 ELF 架构、LuCI Lua 语法、init/runner/guard 脚本语法。
 - 每个资产生成 SHA256，并在发布前再次校验。
 - 任一架构、固件任务失败或产物缺失，不发布通用版正式 Release。
