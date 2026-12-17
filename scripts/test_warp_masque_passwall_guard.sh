@@ -49,7 +49,7 @@ exit 1
 MOCK
 chmod 0755 "$TMP/bin/nft"
 
-run_guard() { PATH="$TMP/bin:$PATH" sh "$GUARD" "$1"; }
+run_guard() { PATH="$TMP/bin:$PATH" WARP_MASQUE_GUARD_WAIT=0 sh "$GUARD" "$1"; }
 
 : > "$NFT_TEST_STATE"
 run_guard once
@@ -70,16 +70,16 @@ run_guard cleanup
 
 # Unsupported chain layout and insertion errors must fail closed.
 : > "$NFT_TEST_STATE"
-if NFT_NO_CHAINS=1 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
+if NFT_NO_CHAINS=1 PATH="$TMP/bin:$PATH" WARP_MASQUE_GUARD_WAIT=0 sh "$GUARD" once; then
     echo "guard unexpectedly accepted unsupported PassWall chain layout" >&2
     exit 1
 fi
-if NFT_FAIL_INSERT=1 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
+if NFT_FAIL_INSERT=1 PATH="$TMP/bin:$PATH" WARP_MASQUE_GUARD_WAIT=0 sh "$GUARD" once; then
     echo "guard unexpectedly accepted failed nft insertion" >&2
     exit 1
 fi
 
 # No PassWall nft table means there is no PassWall OUTPUT chain to bypass.
-NFT_TABLE_PRESENT=0 PATH="$TMP/bin:$PATH" sh "$GUARD" once
+NFT_TABLE_PRESENT=0 PATH="$TMP/bin:$PATH" WARP_MASQUE_GUARD_WAIT=0 sh "$GUARD" once
 
-echo "PASS: PassWall guard idempotency, manual-rule preservation, cleanup and fail-closed checks"
+echo "PASS: PassWall guard idempotency, manual-rule preservation, bounded fail-closed checks"
