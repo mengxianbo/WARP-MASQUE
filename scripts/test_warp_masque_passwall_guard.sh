@@ -54,6 +54,7 @@ run_guard() { PATH="$TMP/bin:$PATH" sh "$GUARD" "$1"; }
 : > "$NFT_TEST_STATE"
 run_guard once
 run_guard once
+run_guard check
 [ "$(grep -c '^PSW_OUTPUT_MANGLE|' "$NFT_TEST_STATE")" -eq 1 ]
 [ "$(grep -c '^PSW_OUTPUT_NAT|' "$NFT_TEST_STATE")" -eq 1 ]
 run_guard cleanup
@@ -70,11 +71,11 @@ run_guard cleanup
 
 # Unsupported chain layout and insertion errors must fail closed.
 : > "$NFT_TEST_STATE"
-if NFT_NO_CHAINS=1 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
+if NFT_NO_CHAINS=1 WARP_MASQUE_GUARD_WAIT=0 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
     echo "guard unexpectedly accepted unsupported PassWall chain layout" >&2
     exit 1
 fi
-if NFT_FAIL_INSERT=1 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
+if NFT_FAIL_INSERT=1 WARP_MASQUE_GUARD_WAIT=0 PATH="$TMP/bin:$PATH" sh "$GUARD" once; then
     echo "guard unexpectedly accepted failed nft insertion" >&2
     exit 1
 fi
