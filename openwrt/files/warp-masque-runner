@@ -1,7 +1,6 @@
 #!/bin/sh
-# Supervise one usque proxy process and keep PassWall isolation valid for its
-# entire lifetime. If the guard cannot reconcile the mark bypass, terminate
-# the child and do not restart it until isolation is healthy again.
+# Supervise usque and continuously verify PassWall isolation without blocking
+# the one-second watchdog on the startup retry window.
 set -u
 
 GUARD="${WARP_MASQUE_GUARD:-/usr/libexec/warp-masque-passwall-guard}"
@@ -36,7 +35,7 @@ while :; do
 
 	while kill -0 "$child" 2>/dev/null; do
 		sleep 1
-		if ! "$GUARD" once; then
+		if ! "$GUARD" check; then
 			logger -t warp-masque "PassWall isolation lost; terminating unprotected proxy" 2>/dev/null || true
 			kill -TERM "$child" 2>/dev/null || true
 			wait "$child" 2>/dev/null || true
