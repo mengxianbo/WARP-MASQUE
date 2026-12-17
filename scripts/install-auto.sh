@@ -12,37 +12,13 @@ fail() { echo "错误：$*" >&2; exit 1; }
 # shellcheck disable=SC1091
 . /etc/openwrt_release
 
-ID="${DISTRIB_ID:-}"
-DESC="${DISTRIB_DESCRIPTION:-}"
-VER="${DISTRIB_RELEASE:-}"
-if [ -n "${WARP_MASQUE_FIRMWARE:-}" ]; then
-  case "$WARP_MASQUE_FIRMWARE" in
-    openwrt-24.10|openwrt-25.12|immortalwrt|lede|istoreos|kwrt|x-wrt)
-      FIRMWARE="$WARP_MASQUE_FIRMWARE" ;;
-    *) fail "无效的 WARP_MASQUE_FIRMWARE：$WARP_MASQUE_FIRMWARE" ;;
-  esac
-else
-  case "$ID $DESC" in
-    *ImmortalWrt*|*immortalwrt*) FIRMWARE="immortalwrt" ;;
-    *iStoreOS*|*istoreos*) FIRMWARE="istoreos" ;;
-    *X-WRT*|*XWRT*|*x-wrt*) FIRMWARE="x-wrt" ;;
-    *KWRT*|*Kwrt*|*kwrt*) FIRMWARE="kwrt" ;;
-    *LEDE*|*lede*) FIRMWARE="lede" ;;
-    *OpenWrt*|*openwrt*)
-      case "$VER" in
-        24.10*) FIRMWARE="openwrt-24.10" ;;
-        25.12*) FIRMWARE="openwrt-25.12" ;;
-        *) fail "当前 OpenWrt 版本 $VER 没有对应的通用构建资产。" ;;
-      esac
-      ;;
-    *) fail "无法识别固件来源：$ID / $DESC。拒绝猜测安装包。" ;;
-  esac
-fi
-
+# Universal selection deliberately does not depend on the firmware brand.
+# The native package manager remains the final authority on package architecture
+# and dependency compatibility; never force installation.
 case "$(uname -m)" in
-  x86_64) ARCH="x86_64" ;;
+  x86_64|amd64) ARCH="x86_64" ;;
   aarch64|arm64) ARCH="arm64" ;;
-  armv7l|armv7*) ARCH="arm32" ;;
+  armv7l|armv7*) ARCH="armv7" ;;
   *) fail "暂不支持 CPU 架构：$(uname -m)。" ;;
 esac
 
@@ -54,13 +30,13 @@ else
   fail "未检测到 opkg 或 apk 包管理器。"
 fi
 
-FILE="warp-masque-$ARCH-$FIRMWARE.$EXT"
+FILE="warp-masque-$ARCH.$EXT"
+
 mkdir -p "$TMP"
 cd "$TMP"
 command -v wget >/dev/null 2>&1 || fail "缺少 wget。"
 command -v sha256sum >/dev/null 2>&1 || fail "缺少 sha256sum。"
 
-echo "固件：$FIRMWARE"
 echo "架构：$ARCH"
 echo "包管理器：$PM"
 echo "安装资产：$FILE"
@@ -80,11 +56,11 @@ printf '%s  %s\n' "$EXPECTED" "$FILE" | sha256sum -c - || fail "SHA256 校验失
 if [ "$PM" = opkg ]; then
   opkg update
   opkg install ca-bundle ip-full luci-base
-  opkg install "./$FILE"
+  opkg install "./$FILE" || fail "opkg 拒绝该架构或依赖不匹配的安装包；未使用强制安装。"
 else
   apk update
   apk add ca-bundle ip-full luci-base
-  apk add --allow-untrusted "./$FILE"
+  apk add --allow-untrusted "./$FILE" || fail "apk 拒绝该架构或依赖不匹配的安装包；未使用强制安装。"
 fi
 
 echo "WARP-MASQUE 2.3.5 Universal 安装完成。"
