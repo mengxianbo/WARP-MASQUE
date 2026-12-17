@@ -8,12 +8,26 @@ local m = Map("warp-masque", translate("WARP MASQUE"),
 local s = m:section(NamedSection, "main", "warp-masque", translate("设备与服务管理"))
 s.addremove = false
 
+local start_button_requested = false
+
 local enabled = s:option(Flag, "enabled", translate("WARP-MASQUE 服务开关"))
 enabled.rmempty = false
 enabled.default = "0"
 enabled.description = translate("勾选立即启动服务并启用开机自启；取消勾选立即停止服务并关闭开机自启。未注册设备时，开启后会等待完成注册。")
 
+local start = s:option(Button, "_start", translate("启动代理"))
+start.inputtitle = translate("启动代理")
+start.inputstyle = "apply"
+start.description = translate("保存启用状态、开启开机自启并立即启动 WARP-MASQUE。")
+function start.write(self, section)
+	start_button_requested = true
+	sys.call("uci set warp-masque.main.enabled='1' && uci commit warp-masque")
+	sys.call("/etc/init.d/warp-masque enable")
+	sys.call("/etc/init.d/warp-masque start >/tmp/warp-masque-start.log 2>&1")
+end
+
 m.on_after_commit = function(self)
+	if start_button_requested then return end
 	local value = (sys.exec("uci -q get warp-masque.main.enabled 2>/dev/null") or ""):match("^%s*(.-)%s*$") or "0"
 	if value == "1" then
 		sys.call("/etc/init.d/warp-masque enable")
