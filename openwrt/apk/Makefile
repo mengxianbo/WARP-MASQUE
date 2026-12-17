@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=warp-masque
 PKG_VERSION:=2.3.5
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 # Do not set PKGARCH: every target SDK must emit its native architecture package.
 
 include $(INCLUDE_DIR)/package.mk
