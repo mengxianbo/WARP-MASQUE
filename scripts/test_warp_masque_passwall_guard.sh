@@ -56,6 +56,7 @@ run_guard once
 run_guard once
 [ "$(grep -c '^PSW_OUTPUT_MANGLE|' "$NFT_TEST_STATE")" -eq 1 ]
 [ "$(grep -c '^PSW_OUTPUT_NAT|' "$NFT_TEST_STATE")" -eq 1 ]
+[ "$(grep -c '^PSW_OUTPUT_MANGLE_V6|' "$NFT_TEST_STATE")" -eq 1 ]
 run_guard cleanup
 [ ! -s "$NFT_TEST_STATE" ]
 
@@ -67,6 +68,7 @@ run_guard once
 run_guard cleanup
 [ "$(grep -c '^PSW_OUTPUT_MANGLE|' "$NFT_TEST_STATE")" -eq 1 ]
 ! grep -q '^PSW_OUTPUT_NAT|' "$NFT_TEST_STATE"
+! grep -q '^PSW_OUTPUT_MANGLE_V6|' "$NFT_TEST_STATE"
 
 # Unsupported chain layout and insertion errors must fail closed.
 : > "$NFT_TEST_STATE"
