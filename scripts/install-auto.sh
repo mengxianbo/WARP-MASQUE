@@ -3,7 +3,7 @@
 # Only installs a native asset whose firmware family, CPU architecture and package manager match.
 set -eu
 
-RELEASE="v2.3.5-universal"
+RELEASE="v2.3.5-universal-r2"
 BASE="https://github.com/mengxianbo/WARP-MASQUE/releases/download/$RELEASE"
 TMP="/tmp/warp-masque-install"
 fail() { echo "错误：$*" >&2; exit 1; }
