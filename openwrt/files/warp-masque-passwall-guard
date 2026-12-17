@@ -1,6 +1,7 @@
 #!/bin/sh
 # Keep WARP-MASQUE outer sockets (SO_MARK 0x4f52) out of PassWall OUTPUT proxy.
-# Only manages its own bypass rules in the supported fw4 inet passwall chains.
+# A short PassWall firewall reload may temporarily remove its user chains.
+# Retry for a bounded period, then fail closed.
 set -u
 
 NFT="$(command -v nft 2>/dev/null || true)"
@@ -8,6 +9,7 @@ MARK="0x4f52"
 COMMENT="warp-masque-passwall-guard"
 TABLE="inet passwall"
 CHAINS="PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT"
+WAIT_SECONDS="${WARP_MASQUE_GUARD_WAIT:-12}"
 
 log() { logger -t warp-masque-passwall-guard "$*" 2>/dev/null || true; }
 
@@ -25,10 +27,10 @@ has_mark_rule() {
 		grep -Eq 'meta mark (0x0*4f52|20306)( counter)? return'
 }
 
-ensure_rules() {
+ensure_once() {
 	if [ -z "$NFT" ]; then
 		if passwall_enabled; then
-			log "nft command unavailable while PassWall is enabled; refusing unprotected start"
+			log "nft command unavailable while PassWall is enabled"
 			return 1
 		fi
 		return 0
@@ -36,7 +38,7 @@ ensure_rules() {
 
 	if ! "$NFT" list table $TABLE >/dev/null 2>&1; then
 		if passwall_enabled; then
-			log "PassWall is enabled but inet passwall table is missing; refusing unprotected start"
+			log "PassWall is enabled but inet passwall table is missing"
 			return 1
 		fi
 		return 0
@@ -59,11 +61,20 @@ ensure_rules() {
 		fi
 	done
 
-	if [ "$found" -eq 0 ]; then
-		log "inet passwall table exists but no supported OUTPUT chain was found; refusing unprotected start"
-		return 1
-	fi
+	[ "$found" -eq 1 ] || return 1
 	return 0
+}
+
+ensure_rules() {
+	attempt=0
+	while :; do
+		ensure_once && return 0
+		[ "$attempt" -lt "$WAIT_SECONDS" ] || break
+		attempt=$((attempt + 1))
+		sleep 1
+	done
+	log "PassWall OUTPUT chains did not become ready within ${WAIT_SECONDS}s; refusing unprotected start"
+	return 1
 }
 
 cleanup_rules() {
