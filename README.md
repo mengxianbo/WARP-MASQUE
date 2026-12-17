@@ -6,7 +6,7 @@
 - 项目仓库：[mengxianbo/WARP-MASQUE](https://github.com/mengxianbo/WARP-MASQUE)
 - 开发分支：`feature/universal-v2.3.4`
 - 原单架构正式版：[v2.3.4](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v2.3.4)
-- 通用版正式资产发布标签：`v2.3.5-universal`
+- 通用版正式资产发布标签：`v2.3.5-universal-r2`
 
 ## 1. 功能保持不变
 
@@ -39,7 +39,7 @@
 通用版正式发布后，推荐执行：
 
 ```sh
-wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal/scripts/install-auto.sh
+wget -O /tmp/warp-masque-install.sh https://raw.githubusercontent.com/mengxianbo/WARP-MASQUE/v2.3.5-universal-r2/scripts/install-auto.sh
 chmod 755 /tmp/warp-masque-install.sh
 sh /tmp/warp-masque-install.sh
 ```
@@ -59,7 +59,7 @@ command -v opkg || true
 command -v apk || true
 ```
 
-从 `v2.3.5-universal` Release 下载与固件、架构、包管理器完全匹配的文件，并下载 `SHA256SUMS.txt`。校验：
+从 `v2.3.5-universal-r2` Release 下载与 CPU 架构和包管理器匹配的文件，并下载 `SHA256SUMS.txt`。校验：
 
 ```sh
 grep '完整安装包文件名' SHA256SUMS.txt | sha256sum -c -
