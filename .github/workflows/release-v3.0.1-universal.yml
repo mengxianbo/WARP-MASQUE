@@ -102,13 +102,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          find staging/sdk staging/firmware -type f \\( -name '*.ipk' -o -name '*.apk' \\) -print0 |
+          find staging/sdk staging/firmware -type f \( -name '*.ipk' -o -name '*.apk' \) -print0 |
             while IFS= read -r -d '' file; do
               name="$(basename "$file")"
               test ! -e "release-assets/$name"
               install -m 0644 "$file" "release-assets/$name"
             done
-          count="$(find release-assets -maxdepth 1 -type f \\( -name '*.ipk' -o -name '*.apk' \\) | wc -l)"
+          count="$(find release-assets -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
           test "$count" -eq 27
           for firmware in openwrt-24.10 openwrt-25.12 immortalwrt lede istoreos kwrt x-wrt; do
             for arch in x86_64 arm64 arm32; do
