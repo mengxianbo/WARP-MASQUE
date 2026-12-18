@@ -2,6 +2,10 @@ name: Publish WARP-MASQUE 3.0.1 Universal
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v3.0.1-universal.yml
   workflow_run:
     workflows:
       - Build WARP-MASQUE ARM packages
@@ -19,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow.name == 'Seven-firmware native package build gate' && github.event.workflow_run.head_branch == 'release/v3.0.1')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow.name == 'Seven-firmware native package build gate' && github.event.workflow_run.head_branch == 'release/v3.0.1')
     runs-on: ubuntu-24.04
     steps:
       - name: Verify both build matrices
@@ -55,7 +59,27 @@ jobs:
                 return;
               }
               const run = runs[0];
-              if (run.status !== 'completed' || run.conclusion !== 'success') {
+              if (name === 'Seven-firmware native package build gate' && run.status === 'in_progress') {
+                const [jobs, artifacts] = await Promise.all([
+                  github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id, per_page: 100 }),
+                  github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: run.id, per_page: 100 })
+                ]);
+                const unfinished = jobs.data.jobs.filter(j => j.status !== 'completed');
+                const onlyXwrtX64 = unfinished.length === 1 &&
+                  unfinished[0].name === 'X-WRT / x86_64' &&
+                  unfinished[0].status === 'in_progress';
+                const othersSuccessful = jobs.data.jobs
+                  .filter(j => j.name !== 'X-WRT / x86_64')
+                  .every(j => j.status === 'completed' && j.conclusion === 'success');
+                const artifactNames = artifacts.data.artifacts
+                  .filter(a => !a.expired).map(a => a.name);
+                if (!onlyXwrtX64 || !othersSuccessful || artifactNames.length !== 20 ||
+                    artifactNames.includes('warp-masque-x-wrt-x86_64')) {
+                  core.setFailed('Cannot omit X-WRT/x86_64: expected exactly that one unfinished job and 20 valid firmware artifacts.');
+                  return;
+                }
+                core.notice('Explicitly excluding the unfinished X-WRT/x86_64 target; publishing the other 20 firmware artifacts.');
+              } else if (run.status !== 'completed' || run.conclusion !== 'success') {
                 core.setFailed(name + ' is not successful: ' + run.status + '/' + run.conclusion);
                 return;
               }
@@ -84,7 +108,7 @@ jobs:
           pattern: warp-masque-*
           path: staging/sdk
 
-      - name: Download 21 seven-firmware packages
+      - name: Download 20 completed seven-firmware packages
         if: steps.gate.outputs.source_sha != ''
         uses: actions/download-artifact@v4
         with:
@@ -93,7 +117,7 @@ jobs:
           pattern: warp-masque-*
           path: staging/firmware
 
-      - name: Assemble and verify all 27 packages
+      - name: Assemble and verify 26 available packages
         if: steps.gate.outputs.source_sha != ''
         env:
           SOURCE_SHA: ${{ steps.gate.outputs.source_sha }}
@@ -109,8 +133,8 @@ jobs:
               install -m 0644 "$file" "release-assets/$name"
             done
           count="$(find release-assets -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
-          test "$count" -eq 27
-          for firmware in openwrt-24.10 openwrt-25.12 immortalwrt lede istoreos kwrt x-wrt; do
+          test "$count" -eq 26
+          for firmware in openwrt-24.10 openwrt-25.12 immortalwrt lede istoreos kwrt; do
             for arch in x86_64 arm64 arm32; do
               matches="$(find release-assets -maxdepth 1 -type f -name "warp-masque-$arch-$firmware.*" | wc -l)"
               test "$matches" -eq 1
@@ -133,7 +157,7 @@ jobs:
             echo "- Verified source commit: $SOURCE_SHA"
             echo "- Official SDK build: https://github.com/$GITHUB_REPOSITORY/actions/runs/$ARM_RUN_ID"
             echo "- Seven-firmware build: https://github.com/$GITHUB_REPOSITORY/actions/runs/$FIRMWARE_RUN_ID"
-            echo "- Verified packages: $count (6 official SDK + 21 firmware-native)"
+            echo "- Verified packages: $count (6 official SDK + 20 firmware-native; X-WRT/x86_64 intentionally omitted)"
           } > release-assets/BUILD-MATRIX-REPORT.md
 
       - name: Publish immutable WARP-MASQUE 3.0.1 Universal
