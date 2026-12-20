@@ -10,19 +10,7 @@
 - 安装包清单：[SHA256SUMS.txt（Release 附件）](https://github.com/mengxianbo/WARP-MASQUE/releases/download/v3.0.1/SHA256SUMS.txt)
 - 上游核心：[Diniboy1123/usque](https://github.com/Diniboy1123/usque)
 
-## 1. 功能与网络行为
-
-- SOCKS5-only，固定监听地址：`127.0.0.1:32500`；不提供 HTTP CONNECT。
-- 使用 MASQUE/QUIC，不创建 TUN，不接管系统默认路由。
-- 不修改 DHCP、LAN 网关、用户网络拓扑或 PassWall 节点。
-- 外层 TCP、UDP/QUIC 和 DNS socket 使用 `SO_MARK=0x4f52`。
-- SO_MARK 设置及真实内核 socket 标记验证失败时拒绝连接，不降级为未标记连接。
-- 保留 PassWall 外层连接防回环 guard。
-- IPv4/IPv6 路径保持项目实现的原有行为。
-- 设备注册由用户在 LuCI 主动点击“同意条款并注册”；安装不会自动注册。
-- 安装后服务默认关闭；LuCI 服务开关控制运行状态及开机自启。
-
-## 2. 正式版支持范围
+## 1. 正式版支持范围
 
 3.0.1 Universal 本次正式 Release 共包含 **26 个安装包**：6 个官方 OpenWrt SDK 包，以及 20 个七固件原生构建包。
 
@@ -47,7 +35,7 @@
 - IPK 与 APK 不可互换；必须与设备实际包管理器匹配。
 - 安装器会拒绝无法识别或没有匹配资产的设备，不使用强制架构或强制依赖参数。
 
-## 3. 默认一键安装（推荐）
+## 2. 默认一键安装（推荐）
 
 在 OpenWrt / ImmortalWrt 等目标设备 SSH 终端中，以 root 执行：
 
@@ -94,7 +82,7 @@ x-wrt
 
 该变量只覆盖固件系列识别，不会跳过 CPU 架构、包管理器、安装包存在性或 SHA256 检查。指定 `x-wrt` 的 x86_64 设备仍会因本次 Release 没有对应资产而停止安装。
 
-## 4. 安装前检查设备信息
+## 3. 安装前检查设备信息
 
 需要排查兼容性时执行：
 
@@ -109,7 +97,7 @@ command -v apk || true
 
 请确认固件系列、CPU 架构和包管理器。不要仅凭设备名称或 CPU 位数选择安装包。
 
-## 5. 手动下载与安装
+## 4. 手动下载与安装
 
 打开 [v3.0.1 Universal Release](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v3.0.1)，下载与设备匹配的安装包，同时下载 `SHA256SUMS.txt`。
 
@@ -143,7 +131,7 @@ apk add --allow-untrusted ./对应的安装包.apk
 
 不要在 APK 系统安装 IPK，也不要在 opkg 系统安装 APK。禁止使用 `--force-depends`、`--force-architecture`，禁止将 IPK 改名为 APK。
 
-## 6. 首次使用
+## 5. 首次使用
 
 1. 登录 OpenWrt LuCI 管理页面。
 2. 进入 **服务 → WARP MASQUE**。
@@ -160,7 +148,7 @@ socks5h://127.0.0.1:32500
 
 安装过程不会自动注册设备，也不会自动启用代理。
 
-## 7. 运行状态与连通性检查
+## 6. 运行状态与连通性检查
 
 ```sh
 /usr/libexec/warp-masque status
@@ -184,7 +172,7 @@ ip -6 route get 2606:4700:4700::1111 mark 0x4f52
 
 CI 构建成功不等于实体设备 WAN 路径验收完成。若与 PassWall 联动，请在目标设备验证实际出口、TCP/UDP 行为和防回环。
 
-## 8. 升级
+## 7. 升级
 
 升级前备份配置和设备注册数据：
 
@@ -207,7 +195,7 @@ apk add --allow-untrusted ./对应的安装包.apk
 
 不要删除 `/etc/warp-masque/config.json`，其中保存设备注册凭据。
 
-## 9. 卸载
+## 8. 卸载
 
 IPK：
 
@@ -235,7 +223,7 @@ rm -rf /var/run/warp-masque
 
 如果曾手动将 SOCKS5 添加到 PassWall，请自行删除对应节点；插件不会自动修改 PassWall。
 
-## 10. 正式版资产与校验
+## 9. 正式版资产与校验
 
 本次 3.0.1 Release 共 **32 个附件**：
 
@@ -248,7 +236,7 @@ rm -rf /var/run/warp-masque
 - [v3.0.1 下载页](https://github.com/mengxianbo/WARP-MASQUE/releases/tag/v3.0.1)
 - [安装器源码](scripts/install-auto.sh)
 
-## 11. 许可与安全
+## 10. 许可与安全
 
 - 本项目 LuCI、OpenWrt 服务脚本和构建集成采用 GPL-3.0-only。
 - 上游 usque 保留其 MIT 许可证。
